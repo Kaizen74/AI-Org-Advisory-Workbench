@@ -211,3 +211,30 @@ def test_migration_009_adds_and_removes_compass_handoff(tmp_path):
 
     command.downgrade(cfg, "base")
     engine.dispose()
+
+
+def test_migration_010_adds_and_removes_pms_step_columns(tmp_path):
+    """D51: nullable columns on processes + process_steps; downgrade removes only what 010 added."""
+    db_path = tmp_path / "migration10_test.db"
+    cfg = _alembic_config(db_path)
+    added = {"processes": {"pms_stage", "pms_stage_order"},
+             "process_steps": {"pms_kind", "pms_lane_role", "pms_compass_role", "pms_phase",
+                               "pms_work_type", "pms_rule_or_judgment", "pms_work_min",
+                               "pms_wait_min", "pms_system_of_record", "pms_in_latest_map"}}
+
+    command.upgrade(cfg, "head")
+    engine = create_engine(f"sqlite:///{db_path}")
+    insp = inspect(engine)
+    for table, cols in added.items():
+        assert cols <= {c["name"] for c in insp.get_columns(table)}, table
+
+    command.downgrade(cfg, "009_compass_handoff")
+    insp = inspect(engine)
+    for table, cols in added.items():
+        names = {c["name"] for c in insp.get_columns(table)}
+        assert not (cols & names), f"{table} kept {cols & names}"
+    assert "pms_step_id" in {c["name"] for c in insp.get_columns("process_steps")}  # 009 survives
+    assert "compass_roles" in insp.get_table_names()
+
+    command.downgrade(cfg, "base")
+    engine.dispose()

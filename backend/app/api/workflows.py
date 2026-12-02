@@ -3,13 +3,13 @@ from __future__ import annotations
 
 from typing import List, Optional
 
-from fastapi import APIRouter, Body, Depends, HTTPException
+from fastapi import APIRouter, Body, Depends, File, HTTPException, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..models import get_session
-from ..services import deliverable_service
+from ..services import audit_service, deliverable_service, pms_import_service
 from ..services import workflow_service as svc
 from ..services.claude_service import claude_service
 
@@ -52,7 +52,27 @@ async def create_process(body: ProcessCreate, session: AsyncSession = Depends(ge
 @router.get("")
 async def list_processes(engagement_id: str, session: AsyncSession = Depends(get_session)):
     rows = await svc.list_processes(session, engagement_id)
-    return [{"id": p.id, "name": p.name, "value_stream": p.value_stream} for p in rows]
+    return [{"id": p.id, "name": p.name, "value_stream": p.value_stream,
+             "pms_stage": p.pms_stage, "pms_stage_order": p.pms_stage_order} for p in rows]
+
+
+@router.post("/import-steps")
+async def import_steps(engagement_id: str, apply: bool = False, file: UploadFile = File(...),
+                       session: AsyncSession = Depends(get_session)):
+    """Import Process Map Studio's step file (workbench-steps.csv) — D51. `apply=false` (default) is
+    a preview that writes nothing; `apply=true` makes exactly the previewed changes."""
+    content = await file.read()
+    try:
+        report = await pms_import_service.plan_import(session, engagement_id, content, apply=apply)
+    except LookupError:
+        raise HTTPException(status_code=404, detail="Engagement not found")
+    except pms_import_service.StepFileError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    if apply:
+        await audit_service.record(session, engagement_id, "pms_steps_imported",
+                                   {"rows": report["rows_read"], "totals": report["totals"],
+                                    "file_keys": report["file_keys"]})
+    return report
 
 
 @router.post("/{process_id}/steps", status_code=201)

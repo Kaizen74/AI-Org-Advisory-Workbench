@@ -399,6 +399,9 @@ class Process(Base):
     name = Column(String(255), nullable=False)
     value_stream = Column(String(255), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
+    # Set when the process was created from a Process Map Studio step file (D51): one process per stage.
+    pms_stage = Column(String(255), nullable=True)
+    pms_stage_order = Column(Integer, nullable=True)
 
     steps = relationship("ProcessStep", back_populates="process", cascade="all, delete-orphan",
                          order_by="ProcessStep.seq")
@@ -417,6 +420,19 @@ class ProcessStep(Base):
     name = Column(String(255), nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow)
     pms_step_id = Column(String(32), nullable=True)  # Process Map Studio step code "S-nn" (D50)
+    # Reference fields from a Process Map Studio step file (D51). Shown on the step; they NEVER change
+    # task scoring. All null on hand-typed steps. `pms_in_latest_map`: True = in the last imported
+    # file, False = was imported before but missing from the latest file, None = never imported.
+    pms_kind = Column(String(32), nullable=True)  # Activity | Decision | Approval
+    pms_lane_role = Column(String(255), nullable=True)  # role name only, never a person
+    pms_compass_role = Column(String(32), nullable=True)  # RL-nnn or empty
+    pms_phase = Column(String(255), nullable=True)
+    pms_work_type = Column(String(32), nullable=True)  # Clear | Complicated | Complex | Chaotic
+    pms_rule_or_judgment = Column(String(16), nullable=True)  # rule | judgment
+    pms_work_min = Column(Float, nullable=True)
+    pms_wait_min = Column(Float, nullable=True)
+    pms_system_of_record = Column(String(255), nullable=True)
+    pms_in_latest_map = Column(Boolean, nullable=True)
 
     process = relationship("Process", back_populates="steps")
     task_links = relationship("TaskLink", back_populates="step", cascade="all, delete-orphan")

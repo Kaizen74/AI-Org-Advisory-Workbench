@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 import re
 
 from ..models import Position, Process, ProcessStep, Task, TaskAIScore, TaskLink
-from . import compass_service, settings_service
+from . import compass_service, pms_import_service, settings_service
 from .shared_grade import grade_of
 from ._json_utils import parse_ai_json
 from .claude_service import claude_service
@@ -98,6 +98,7 @@ async def list_steps(session: AsyncSession, process_id: str) -> Optional[List[Di
             links_by_step.setdefault(sid, []).append(tid)
     return [
         {"id": s.id, "seq": s.seq, "name": s.name, "pms_step_id": s.pms_step_id,
+         "pms_ref": pms_import_service.step_reference(s),  # Process Map Studio reference (D51)
          "linked_tasks": len(links_by_step.get(s.id, [])),
          "linked_task_ids": links_by_step.get(s.id, [])}
         for s in steps
@@ -303,10 +304,17 @@ async def board(session: AsyncSession, process_id: str, dataset_id: str) -> Opti
     ]
     if role_idx:  # Compass priority roles are offered first (stable sort; no packet -> unchanged)
         payloads.sort(key=lambda p: compass_service.compass_rank(role_idx, p["role"]))
+    # W2 (D51): flag — never block — a task on a Process Map Studio judgment step that sits in the
+    # automation band. Unmapped tasks and hand-typed steps never carry the flag.
+    step_obj = {s.id: s for s in steps}
+    for p in payloads:
+        p["judgment_flag"] = pms_import_service.judgment_flag(
+            step_obj.get(p["step_id"]), p["human_agency_level"])
     mapped = [p for p in payloads if p["step_id"]]
     unmapped = [p for p in payloads if not p["step_id"]]
     steps_payload = [
         {"id": s.id, "name": s.name, "seq": s.seq, "pms_step_id": s.pms_step_id,
+         "pms_ref": pms_import_service.step_reference(s),  # Process Map Studio reference (D51)
          "tasks": [p for p in mapped if p["step_id"] == s.id]}
         for s in steps
     ]
@@ -314,6 +322,8 @@ async def board(session: AsyncSession, process_id: str, dataset_id: str) -> Opti
         "process_id": proc.id,
         "name": proc.name,
         "value_stream": proc.value_stream,
+        "pms_stage": proc.pms_stage,
+        "pms_stage_order": proc.pms_stage_order,
         "steps": steps_payload,
         "unmapped": unmapped,
         "task_count": len(payloads),
@@ -417,7 +427,9 @@ async def export_workflow_csv(session: AsyncSession, engagement_id: str, dataset
                "review_state", "source",
                # Shared language with the other apps (D50) — appended so existing columns keep position.
                "task_code", "pms_step_id", "grade", "compass_role_ref", "compass_route",
-               "compass_cluster_ref"]
+               "compass_cluster_ref",
+               # Process Map Studio judgment flag (D51) — appended; blank when it does not apply.
+               "judgment_flag"]
     out = io.StringIO()
     w = csv.writer(out)
     w.writerow(headers)
@@ -435,6 +447,8 @@ async def export_workflow_csv(session: AsyncSession, engagement_id: str, dataset
                     t.get("code") or "", step.get("pms_step_id") or "", t.get("grade") or "",
                     t.get("compass_ref") or "", t.get("compass_route") or "",
                     t.get("compass_cluster_ref") or "",
+                    (t["judgment_flag"]["message"] + " " + t["judgment_flag"]["reason"])
+                    if t.get("judgment_flag") else "",
                 ])
     return out.getvalue().encode("utf-8")
 

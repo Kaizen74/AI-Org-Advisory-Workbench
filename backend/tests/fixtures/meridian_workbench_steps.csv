@@ -1,0 +1,8 @@
+﻿Engagement key,Pilot,Step code,Step,Kind,Lane role,Compass role,Phase,Work type,Rule or judgment,Work min,Wait min,System of record
+MERIDIAN,VS-02,S-01,Receive shift-cover request,Activity,Duty Controller,RL-004,Request & Book,Clear,rule,5,30,Rostering system
+MERIDIAN,VS-02,S-02,Check roster gaps,Activity,Rostering Analyst,,Request & Book,Clear,rule,10,0,Rostering system
+MERIDIAN,VS-02,S-03,Confirm fatigue limits,Decision,Duty Controller,RL-004,Accept & Secure,Complicated,rule,8,15,Rostering system
+MERIDIAN,VS-02,S-04,Decide on overtime vs agency,Decision,Hub Duty Controller,RL-004,Accept & Secure,Complicated,judgment,12,60,none: paper or memory
+MERIDIAN,VS-02,S-05,Approve agency spend,Approval,Station Head,RL-016,Accept & Secure,Clear,rule,3,240,Finance system
+MERIDIAN,VS-02,S-06,Re-plan cover during disruption,Activity,Hub Duty Controller,RL-004,Build & Load,Complex,,20,0,none: paper or memory
+MERIDIAN,VS-02,S-07,Publish final roster,Activity,Rostering Analyst,,Build & Load,Clear,rule,4,10,Rostering system
