@@ -24,6 +24,7 @@ import type {
   DeliverableInfo,
   OpportunityMatrix,
   OrgRollup,
+  PmsImportReport,
   ProcessInfo,
   StepInfo,
   RollupResult,
@@ -307,6 +308,16 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ pms_step_id: pmsStepId }),
     }),
+  // Import Process Map Studio's step file (workbench-steps.csv). apply=false is a preview.
+  importPmsSteps: (engagementId: string, file: File, apply: boolean) => {
+    const form = new FormData();
+    form.append("file", file);
+    const p = new URLSearchParams({ engagement_id: engagementId, apply: String(apply) });
+    return request<PmsImportReport>(`/workflows/import-steps?${p.toString()}`, {
+      method: "POST",
+      body: form,
+    });
+  },
   mapTasks: (stepId: string, taskIds: string[]) =>
     request<{ linked: number }>(`/workflows/steps/${stepId}/map-tasks`, json({ task_ids: taskIds })),
   opportunityMatrix: (processId: string) =>

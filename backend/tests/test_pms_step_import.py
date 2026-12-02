@@ -360,3 +360,14 @@ async def test_import_route_is_behind_the_login(anon_client):
     r = await anon_client.post("/api/v1/workflows/import-steps", params={"engagement_id": "x"},
                                files={"file": ("f.csv", FIXTURE.read_bytes(), "text/csv")})
     assert r.status_code == 401
+
+
+def test_frontend_judgment_flag_mirrors_backend_wording():
+    """The board re-derives the flag after a drag (no reload). Its wording and rule must stay
+    identical to the server's, or the screen and the next reload would disagree."""
+    from app.services.pms_import_service import AUTOMATION_BANDS, JUDGMENT_FLAG
+    tsx = (Path(__file__).resolve().parents[2] / "frontend" / "src" / "components"
+           / "PmsImport.tsx").read_text(encoding="utf-8")
+    assert f'"{JUDGMENT_FLAG}"' in tsx
+    assert 'const AUTOMATION_BANDS = [' + ", ".join(f'"{b}"' for b in AUTOMATION_BANDS) + "]" in tsx
+    assert "this task is at ${band} (automation)." in tsx

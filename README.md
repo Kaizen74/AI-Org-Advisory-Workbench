@@ -217,6 +217,45 @@ you import first, upload the CSV and click the "Same title found in the org file
 content is left out, exactly as in every other deliverable. It contains no names of people, no API
 key and no document text. Upload the `.txt` version to Capability Compass as a document.
 
+## 3d. Importing steps from Process Map Studio — optional
+
+Process Map Studio writes a step file for this app (Exports → "AI Org Advisory Workbench step
+file", saved as `workbench-steps.csv`). Importing it gives you the same steps, with the same `S-nn`
+codes, as on the map. **None of this is required** — you can still type steps by hand.
+
+1. Open **Workflow Mapper** (pick the engagement and dataset first, as usual).
+2. Click **⇪ Import steps from Process Map Studio** (next to "New process") and choose the file.
+3. Read the preview. **Nothing has changed yet.** It shows:
+   - one process per stage (named like `VS-02 Accept & Secure`);
+   - what would be created, renamed or re-numbered;
+   - any rows skipped (for example a step code that is not in the form `S-04`);
+   - a warning if the file comes from a different engagement key.
+4. Click **Confirm import**.
+
+**Importing again** is safe:
+
+| What happens | How |
+|---|---|
+| Steps are matched | By their `S-nn` code. Tasks you already placed on a step stay on it. |
+| Renamed steps | Renamed here too. |
+| New steps | Added at their position. |
+| Steps no longer in the file | Kept in place and marked **not in latest map**. They stay with their tasks. |
+| Same file twice | The preview says "importing it changes nothing". |
+| Steps you typed by hand | Never changed. |
+
+**On each step**, click the step's title to see what Process Map Studio says about it: the kind,
+lane role, Compass role, phase, work type, rule or judgment, minutes and system of record. These
+are **for reference only** and never change task scoring.
+
+**Judgment flag (◆ judgment):** a task sitting at **H1 or H2** (automation) on a step that Process
+Map Studio marks as **Judgment** — or as work type **Complex** or **Chaotic** — shows: "This step is
+a judgment step in Process Map Studio: consider augmentation, not automation." It is a flag, never a
+block. It appears on the task card, in the task inspector, in the Validation Queue and in the
+workflow CSV export.
+
+If the file has no **Stage** column yet, each **Phase** is used as a stage, in the order the phases
+first appear in the file.
+
 ## 4. Deploy to the cloud (Vercel + Railway)
 
 You host the **backend** (the engine) on **Railway** and the **frontend** (the browser view) on

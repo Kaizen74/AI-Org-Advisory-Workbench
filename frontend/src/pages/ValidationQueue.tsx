@@ -3,6 +3,7 @@ import { api } from "../services/api";
 import type { QueueItem } from "../types";
 import { Button, Card, Empty, ErrorNote, Spinner } from "../components/ui";
 import { GradeBadge, RouteBadge, TacitWarning } from "../components/Compass";
+import { JudgmentFlagNote } from "../components/PmsImport";
 
 function SourceBadge({ source }: { source?: string | null }) {
   const s = source ?? "—";
@@ -212,6 +213,14 @@ export default function ValidationQueue({
                         )}
                         {i.task_text ?? i.label}
                       </div>
+                      {i.judgment_flag && (
+                        <div className="mt-0.5 flex items-center gap-1.5">
+                          <JudgmentFlagNote flag={i.judgment_flag} compact />
+                          <span className="text-[11px] text-violet-800">
+                            judgment step in Process Map Studio — consider augmentation, not automation
+                          </span>
+                        </div>
+                      )}
                       {(i.compass_ref || i.tacit_warning) && (
                         <div className="mt-0.5 flex items-center gap-1.5">
                           <RouteBadge route={i.compass_route} refId={i.compass_ref} />

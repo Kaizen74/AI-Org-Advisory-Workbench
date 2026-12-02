@@ -1048,3 +1048,45 @@ per-component gap scores (component ref, level, grade, evidence note, relates_to
 blueprint table (design choice per component, linked DC-n criteria) and a pass/fail-with-evidence
 record per leapfrog test; (e) new `kind` values in `compass-return` — a FORMAT change that needs
 Eric's sign-off across all four apps.
+
+
+## D51 — Import Process Map Studio's step file + judgment-step flag (2026-12-02)
+**Ask:** change request from Process Map Studio (its DECISIONS 116, updated 129), approved by Eric:
+W1 import `workbench-steps.csv`; W2 flag judgment steps placed in an automation zone.
+**Built (additive; migration 010):** `processes.pms_stage / pms_stage_order`; on `process_steps` the
+reference fields `pms_kind, pms_lane_role, pms_compass_role, pms_phase, pms_work_type,
+pms_rule_or_judgment, pms_work_min, pms_wait_min, pms_system_of_record` and `pms_in_latest_map`
+(True / False = "not in the latest map" / None = never imported). New `pms_import_service`
+(parse → plan → apply), route `POST /api/v1/workflows/import-steps?engagement_id=&apply=`; board +
+`list_steps` gained `pms_ref`; board gained `pms_stage(_order)`; board tasks + Validation-Queue items
+gained `judgment_flag`; workflow CSV export gained an appended `judgment_flag` column;
+`GET /workflows` items gained `pms_stage(_order)`. Frontend `components/PmsImport.tsx`.
+**Decisions taken (conservative readings; do not re-litigate without Eric):**
+1. **"Automation zone" = H1–H2** (the app's automation band, D47 header / D50 tacit warning), NOT
+   only the GREEN_LIGHT zone label (which also needs high capability). Broader, so it flags more.
+   Open question for Eric logged in LATEST.
+2. **Preview then confirm**, though the request did not ask for it — the same pattern as the
+   Compass import (D50). `apply=false` writes nothing; preview and apply run the same code path.
+3. **Process identity = name `<Pilot> <Stage>`** (case-insensitive) within the engagement. A stage
+   renamed in Process Map Studio therefore creates a new process; the old process's imported steps
+   are marked "not in the latest map" (stale-marking covers every process whose value_stream is a
+   Pilot in the file, so importing VS-01 never touches VS-02).
+4. **Hand-typed steps are never touched** (`pms_in_latest_map` stays None, never marked stale). A
+   hand-typed step that already carries the same `S-nn` inside a same-named process IS adopted.
+5. **Re-import also refreshes the reference fields** (not just the name); they are reference only.
+6. **Order:** file order for steps in the file; a step not in the file stays right after the step it
+   followed. Seq is rewritten only when it differs, so a second identical import writes nothing.
+7. **File reading:** columns matched by header NAME (so 13 or 15 columns, any order); BOM tolerated;
+   cp1252 fallback (Excel re-save); `;` delimiter accepted. Row skipped + reported when: code not
+   `^S-\d{1,6}$`, blank name, blank Pilot, or a code repeated within one stage. Non-`VS-nn` Pilot and
+   non-numeric minutes are noted, not skipped. Blank Stage cell → Phase. Stage order = the file's
+   Stage order when present, else order of first appearance (per Pilot). `judgement` → `judgment`.
+8. **Engagement key:** a different key, mixed keys, or a keyed file on an engagement with no key are
+   FLAGGED in the report; never blocked.
+9. **Judgment step** = `rule or judgment = judgment` OR work type Complex/Chaotic. Flag shown on the
+   board card + task inspector, Validation Queue, workflow CSV. Not added to the PPTX deck or the
+   compass-return file (the request says no change to the return file). Scoring is untouched
+   (test-asserted).
+10. **On-screen moves:** the board moves cards without a reload, so the frontend re-derives the flag
+   with `judgmentFlagFor` — a mirror of the backend rule. A test fails if the wording or bands drift.
+11. Process list order unchanged (created_at): stages are created in stage order on first import.

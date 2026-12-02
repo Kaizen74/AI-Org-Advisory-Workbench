@@ -221,3 +221,13 @@ nothing; Compass refs stored exactly as received; near-matches never auto-applie
 reused; unreviewed model-inferred content absent from the return file; return JSON has exactly the
 six agreed top-level fields; no names in any return output; every Compass field is null and every
 existing export column unmoved when no packet is loaded (standalone).
+
+
+**D51 (Process Map Studio step import) — must not regress:** `tests/test_pms_step_import.py`
+(16 tests) + `test_migration.py::test_migration_010_adds_and_removes_pms_step_columns`. Fixture:
+`tests/fixtures/meridian_workbench_steps.csv` (fictional, BOM, 13 columns). Invariants: preview
+writes nothing; second identical import changes nothing; rename keeps task links; malformed codes
+reported + skipped; no Stage columns → stages from Phase in first-appearance order; dropped steps
+kept + marked; hand-typed steps untouched; key mismatch flagged not blocked; judgment flag only at
+H1–H2 on a judgment/Complex/Chaotic step and never changes scoring; frontend flag wording == backend;
+earlier workflow-CSV columns unmoved; PAX metrics unchanged after an import.

@@ -15,6 +15,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../services/api";
 import { GradeBadge, RouteBadge, TacitWarning } from "../components/Compass";
+import { JudgmentFlagNote, PmsStepChips, PmsStepDetails, PmsStepImport, judgmentFlagFor } from "../components/PmsImport";
 import type {
   AgencyBand,
   BoardStep,
@@ -22,6 +23,7 @@ import type {
   OpportunityMatrix,
   OrgRollup,
   OrgRollupNode,
+  PmsStepRef,
   ProcessInfo,
   WorkflowBoard,
 } from "../types";
@@ -85,8 +87,11 @@ function applyMoveLocal(board: WorkflowBoard, taskId: string, toStepId: string |
   (moved as BoardTask).step_id = toStepId;
   if (toStepId) {
     const s = steps.find((x) => x.id === toStepId);
+    // The judgment flag depends on the step, so re-derive it for the new step (same rule as the server).
+    (moved as BoardTask).judgment_flag = judgmentFlagFor(s?.pms_ref, (moved as BoardTask).human_agency_level);
     if (s) s.tasks = [...s.tasks, moved];
   } else {
+    (moved as BoardTask).judgment_flag = null;
     unmapped = [...unmapped, moved];
   }
   const mapped_count = steps.reduce((n, s) => n + s.tasks.length, 0);
@@ -256,6 +261,24 @@ export default function WorkflowMapper({
     try {
       await api.resetBoard(activeProc);
       await loadBoard(activeProc); // reload the cleared board (also clears undo history)
+    } catch (e) {
+      setError(String((e as Error).message ?? e));
+    }
+  }
+
+  // After a Process Map Studio step import: reload the process list and open the first imported stage.
+  async function afterPmsImport(names: string[]) {
+    if (!engagementId) return;
+    try {
+      const ps = await api.listProcesses(engagementId);
+      setProcesses(ps);
+      const target = ps.find((p) => names.includes(p.name)) ?? ps[0];
+      if (target) {
+        setSelKind(null);
+        setSelId(null);
+        if (target.id === activeProc) await loadBoard(target.id);
+        else setActiveProc(target.id);
+      }
     } catch (e) {
       setError(String((e as Error).message ?? e));
     }
@@ -456,6 +479,7 @@ export default function WorkflowMapper({
                 className="w-32 rounded-full border border-slate-300 px-3 py-1.5 text-xs outline-none focus:border-slate-400"
               />
               <button onClick={addProcess} className="rounded-full bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white">Add</button>
+              <PmsStepImport engagementId={engagementId} onImported={afterPmsImport} />
             </div>
           </div>
 
@@ -501,7 +525,7 @@ export default function WorkflowMapper({
           {loading ? (
             <Spinner label="Loading board…" />
           ) : !board ? (
-            <Empty message="Create a process, then drag the unmapped tasks onto its steps." />
+            <Empty message="Create a process (or import steps from Process Map Studio), then drag the unmapped tasks onto its steps." />
           ) : view === "flow" ? (
             <FlowView
               board={board}
@@ -599,6 +623,7 @@ function TaskCard({ t, dim, roleLit, draggable, onDragStart, onClick, onHoverRol
         {t.role}
         <RouteBadge route={t.compass_route} refId={t.compass_ref} />
         <TacitWarning message={t.tacit_warning} compact />
+        <JudgmentFlagNote flag={t.judgment_flag} compact />
       </div>
       <div className="mt-2 flex items-center justify-between">
         <span className="flex items-center gap-1.5">
@@ -619,8 +644,8 @@ function TaskCard({ t, dim, roleLit, draggable, onDragStart, onClick, onHoverRol
   );
 }
 
-function Column({ id, title, seq, pmsStepId, tasks, dimOf, roleLitOf, isOver, setDragOver, onDrop, onSelectTask, onSelectStep, onDeleteStep, onHoverRole, onDragStart, tone }: {
-  id: string; title: string; seq?: number; pmsStepId?: string | null; tasks: BoardTask[]; dimOf: (t: BoardTask) => number; roleLitOf: (t: BoardTask) => boolean;
+function Column({ id, title, seq, pmsStepId, pmsRef, tasks, dimOf, roleLitOf, isOver, setDragOver, onDrop, onSelectTask, onSelectStep, onDeleteStep, onHoverRole, onDragStart, tone }: {
+  id: string; title: string; seq?: number; pmsStepId?: string | null; pmsRef?: PmsStepRef | null; tasks: BoardTask[]; dimOf: (t: BoardTask) => number; roleLitOf: (t: BoardTask) => boolean;
   isOver: boolean; setDragOver: (v: string | null) => void; onDrop: () => void;
   onSelectTask: (id: string) => void; onSelectStep?: (id: string) => void; onDeleteStep?: (id: string, title: string) => void;
   onHoverRole: (r: string | null) => void; onDragStart: (id: string) => void; tone: "step" | "unmapped";
@@ -633,10 +658,17 @@ function Column({ id, title, seq, pmsStepId, tasks, dimOf, roleLitOf, isOver, se
       className={`flex w-[236px] flex-none flex-col rounded-xl border ${tone === "unmapped" ? "border-dashed border-slate-300 bg-slate-50" : "border-slate-200 bg-[#fbfcfd]"} ${isOver ? "!border-[#8fc9bc] !bg-[#eef6f3]" : ""}`}
     >
       <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-3.5 py-3">
-        <button onClick={() => onSelectStep?.(id)} className="flex items-center gap-2 text-left">
-          {seq != null && <span className="flex h-5 w-5 flex-none items-center justify-center rounded-md bg-slate-800 text-[11px] font-semibold tabular-nums text-white">{seq}</span>}
-          <span className="text-[13px] font-semibold leading-tight text-slate-800">{title}</span>
-          {pmsStepId && <span title="Process Map Studio step ID" className="whitespace-nowrap rounded bg-slate-100 px-1 py-0.5 font-mono text-[9.5px] text-slate-500">{pmsStepId}</span>}
+        <button onClick={() => onSelectStep?.(id)} className="flex min-w-0 items-start gap-2 text-left">
+          {seq != null && <span className="mt-px flex h-5 w-5 flex-none items-center justify-center rounded-md bg-slate-800 text-[11px] font-semibold tabular-nums text-white">{seq}</span>}
+          <span className="min-w-0">
+            <span className="block text-[13px] font-semibold leading-tight text-slate-800">{title}</span>
+            {(pmsStepId || pmsRef) && (
+              <span className="mt-1 flex flex-wrap items-center gap-1">
+                {pmsStepId && <span title="Process Map Studio step ID" className="whitespace-nowrap rounded bg-slate-100 px-1 py-0.5 font-mono text-[9.5px] text-slate-500">{pmsStepId}</span>}
+                <PmsStepChips ref_={pmsRef} />
+              </span>
+            )}
+          </span>
         </button>
         <div className="flex items-center gap-1.5">
           <span className="text-[11px] tabular-nums text-slate-400">{tasks.length}</span>
@@ -678,7 +710,7 @@ function FlowView({ board, dimOf, hoverRole, dragOver, setDragOver, setDragId, o
       {board.steps.map((s, i) => (
         <div key={s.id} className="flex items-stretch">
           <Column
-            id={s.id} title={s.name} seq={s.seq} pmsStepId={s.pms_step_id} tasks={s.tasks} tone="step"
+            id={s.id} title={s.name} seq={s.seq} pmsStepId={s.pms_step_id} pmsRef={s.pms_ref} tasks={s.tasks} tone="step"
             dimOf={dimOf} roleLitOf={roleLitOf} isOver={dragOver === s.id}
             setDragOver={setDragOver} onDrop={() => onDrop(s.id)}
             onSelectTask={onSelectTask} onSelectStep={onSelectStep} onDeleteStep={onDeleteStep} onHoverRole={onHoverRole} onDragStart={setDragId}
@@ -1067,6 +1099,7 @@ function StepInspector({ step, onBack, onSelectTask, onSavePmsId }: { step: Boar
         </div>
         <p className="mt-1 text-[10.5px] leading-snug text-slate-400">Paste the step code from Process Map Studio so the two apps can be joined on it. Leave blank if the step did not come from there.</p>
       </div>
+      <PmsStepDetails ref_={step.pms_ref} />
       <div className="mt-3 flex h-1.5 gap-0.5 overflow-hidden rounded-full bg-slate-100">
         {bars.map((x) => <span key={x.b} title={`${x.b} · ${x.c}`} style={{ width: `${x.pct}%`, background: HAS[x.b].bar }} />)}
       </div>
@@ -1103,6 +1136,7 @@ function TaskInspector({ task, steps, scale, onBack, onMove }: { task: BoardTask
         </div>
       )}
       {task.tacit_warning && <div className="mt-2"><TacitWarning message={task.tacit_warning} /></div>}
+      {task.judgment_flag && <div className="mt-2"><JudgmentFlagNote flag={task.judgment_flag} /></div>}
       {scale?.[h] && <p className="mt-2 text-[11px] leading-snug text-slate-400">{scale[h]}</p>}
 
       <div className="mt-4 grid grid-cols-2 gap-2">

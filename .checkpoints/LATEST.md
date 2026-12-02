@@ -1,4 +1,22 @@
 # LATEST CHECKPOINT
+**Updated:** 2026-12-02 (D51 — Process Map Studio step-file import + judgment flag; live deploy still pending Eric)
+**Phase:** post-P7 enhancement — D51 COMPLETE
+**Last completed micro-task:** D51 — Workflow Mapper → "Import steps from Process Map Studio" reads
+`workbench-steps.csv` (13 or 15 columns): preview → confirm; one process per stage (`<Pilot> <Stage>`,
+value_stream = Pilot), steps in file order with `pms_step_id`; re-import matches by S-nn (renames,
+inserts at position, keeps dropped steps marked "not in latest map", tasks stay mapped); malformed
+codes reported; other engagement key flagged. Reference fields shown on the step, never scored. W2:
+"◆ judgment" flag on H1–H2 tasks placed on judgment / Complex / Chaotic steps (board, inspector,
+Validation Queue, workflow CSV). Migration 010 (additive, reversible).
+**In-flight micro-task:** none.
+**Next action (be exact):** await Eric. Railway applies migration 010 itself on the next deploy
+(`alembic upgrade head` in the Procfile).
+**Test status:** GATE PASS — 198 backend tests + clean frontend build (2026-12-02).
+**Recovery commands:** bash scripts/gate.sh
+**Open questions for Eric:** (1) "Automation zone" is read as H1–H2 (any capability). Should the
+judgment flag fire only on Green-light tasks (H1–H2 AND high capability) instead? (2) Still open from
+D50: equal-time capacity estimate OK as a Hypothesis? Should a dangling cluster_ref block or warn?
+**Prior checkpoint follows (D50).**
 **Updated:** 2026-11-12 (D50 — shared language + hand-off with Capability Compass; live deploy still pending Eric)
 **Phase:** post-P7 enhancement — D50 COMPLETE
 **Last completed micro-task:** D50 — the app now reads `compass-handoff` v1.x (Engagements →

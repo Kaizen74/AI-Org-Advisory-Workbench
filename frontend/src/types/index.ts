@@ -215,6 +215,7 @@ export interface QueueItem {
   compass_route?: string | null;
   compass_cluster_ref?: string | null;
   tacit_warning?: string | null;
+  judgment_flag?: JudgmentFlag | null;
 }
 
 export interface QueueResult {
@@ -273,6 +274,55 @@ export interface ProcessInfo {
   id: string;
   name: string;
   value_stream?: string | null;
+  pms_stage?: string | null;        // set when created from a Process Map Studio step file
+  pms_stage_order?: number | null;
+}
+
+// ── Process Map Studio step file (workbench-steps.csv) ──
+/** A step's Process Map Studio reference fields. Shown on the step; never change task scoring.
+ *  null on a hand-typed step. */
+export interface PmsStepRef {
+  kind?: string | null;               // Activity | Decision | Approval
+  lane_role?: string | null;          // role name only
+  compass_role?: string | null;       // RL-nnn
+  phase?: string | null;
+  work_type?: string | null;          // Clear | Complicated | Complex | Chaotic
+  rule_or_judgment?: string | null;   // rule | judgment
+  work_min?: number | null;
+  wait_min?: number | null;
+  system_of_record?: string | null;
+  in_latest_map: boolean;             // false = imported before, missing from the latest file
+  judgment_reason?: string | null;    // why PMS treats it as judgment work, or null
+}
+
+/** Flag (never a block) on a task mapped to a judgment step while it sits at H1–H2. */
+export interface JudgmentFlag {
+  message: string;
+  reason: string;
+}
+
+export interface PmsImportReport {
+  applied: boolean;
+  engagement_id: string;
+  file_keys: string[];
+  engagement_key?: string | null;
+  has_stage_columns: boolean;
+  rows_read: number;
+  processes: {
+    name: string;
+    value_stream: string;
+    stage: string;
+    stage_order: number;
+    action: "create" | "update";
+    steps: number;
+    changes: string[];
+  }[];
+  stale: string[];
+  totals: Record<string, number>;
+  changed: boolean;
+  skipped: string[];
+  flags: string[];
+  notes: string[];
 }
 
 export interface StepInfo {
@@ -282,6 +332,7 @@ export interface StepInfo {
   linked_tasks: number;
   linked_task_ids: string[];
   pms_step_id?: string | null;   // Process Map Studio step code (S-nn), optional
+  pms_ref?: PmsStepRef | null;
 }
 
 export interface OpportunityMatrix {
@@ -376,6 +427,7 @@ export interface BoardTask extends CompassTag {
   id: string;
   code?: string | null;          // shared displayed ID, e.g. T-014 (never reused)
   grade?: EvidenceGrade;         // shared evidence grade
+  judgment_flag?: JudgmentFlag | null; // on a Process Map Studio judgment step at H1–H2
   text: string;
   role: string;                 // Position.job_title (or "Unassigned")
   department?: string | null;
@@ -398,12 +450,15 @@ export interface BoardStep {
   seq: number;
   tasks: BoardTask[];
   pms_step_id?: string | null;   // Process Map Studio step code (S-nn), optional
+  pms_ref?: PmsStepRef | null;
 }
 
 export interface WorkflowBoard {
   process_id: string;
   name: string;
   value_stream?: string | null;
+  pms_stage?: string | null;
+  pms_stage_order?: number | null;
   steps: BoardStep[];
   unmapped: BoardTask[];
   task_count: number;

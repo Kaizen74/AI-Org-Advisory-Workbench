@@ -235,6 +235,18 @@ preview/confirm, roles panel, badges). C1–C8 + leapfrog gate are stored only (
 see D50). **Gate GREEN: 181 backend tests + clean frontend build, zero regressions;** live-verified in
 a browser on a DB migrated from 008 with existing data. PAX baseline still LOCKED (D9).
 
+**Process Map Studio step import + judgment flag (2026-12-02 — D51):** Workflow Mapper → "Import
+steps from Process Map Studio" reads `workbench-steps.csv` (13 or 15 columns, matched by header name)
+with preview → confirm (`POST /api/v1/workflows/import-steps?apply=`; `pms_import_service`). One
+process per stage named `<Pilot> <Stage>` (stage = Phase when the Stage column is absent), steps in
+file order with `pms_step_id`; re-import matches by S-nn, renames, inserts at position, keeps dropped
+steps marked `pms_in_latest_map=False`, never touches task links or hand-typed steps. Migration 010
+(additive): `processes.pms_stage(_order)` + reference columns on `process_steps` (reference only —
+never scored). W2: `judgment_flag` on board tasks / queue items / workflow CSV when a task at H1–H2
+sits on a judgment / Complex / Chaotic step; the frontend mirrors the rule for on-screen moves
+(parity test). **Gate GREEN: 198 backend tests + clean frontend build, zero regressions;**
+live-verified in a browser on a DB upgraded from 009. PAX baseline still LOCKED (D9).
+
 ---
 
 ## RESILIENT-BUILD SKILL — FILE MAPPING (do NOT create parallel files)
