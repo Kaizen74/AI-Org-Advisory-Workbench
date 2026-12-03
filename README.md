@@ -220,7 +220,7 @@ then replaces it. If Compass marked a hand-off "not ready", every open item is l
 and required items end in "— required". You can still import it.
 
 **The return file** contains three kinds of finding: task dispositions (`T-nnn`), role impact
-(`RL-nnn`) and capacity (FTE freed — always an *estimate*, always graded Hypothesis). Unreviewed AI
+(`RL-nnn`) and capacity (FTE freed — always an *estimate*, always graded Hypothesis; shown only when a role has at least 3 reviewed tasks, with H1 tasks counted in full and H2 tasks at 0.75, the same weights as the AI Opportunity Index). Unreviewed AI
 content is left out, exactly as in every other deliverable. It contains no names of people, no API
 key and no document text. Upload the `.txt` version to Capability Compass as a document.
 

@@ -445,10 +445,12 @@ async def test_return_file_shape_grades_and_privacy(api_client, async_session):
     assert roles["RL-009"]["relates_to"] == ["RL-009", "CAP-03"]
     assert "1 suited to automation" in roles["RL-009"]["detail"]
     cap = {f["ref"]: f for f in pkt["findings"] if f["kind"] == "capacity"}
-    assert cap["RL-009"]["figure"] == "0.5 FTE (estimate)"  # 1 person x 1 of 2 reviewed tasks
-    assert cap["RL-001"]["figure"] == "2.0 FTE (estimate)"  # 2 people x 1 of 1 reviewed task
-    assert all(f["grade"] == "hypothesis" for f in cap.values())  # an estimate never decides alone
-    assert "RL-014" not in cap  # nothing at H1-H2
+    # D54: no capacity figure on thin evidence (<3 reviewed tasks) — RL-009 has 2, RL-001 has 1.
+    # (Before D54 these read "0.5 FTE" and "2.0 FTE": a team's capacity resting on one task.)
+    assert cap == {}
+    assert "Capacity not estimated: only 2 reviewed task(s)" in roles["RL-009"]["detail"]
+    assert "at least 3 are needed" in roles["RL-001"]["detail"]
+    assert "Capacity not estimated" not in roles["RL-014"]["detail"]  # nothing at H1-H2 anyway
     # privacy: no names of individual people, no key material
     text = (await api_client.get(f"/api/v1/compass/{eng_id}/return.txt",
                                  params={"dataset_id": ds_id})).text

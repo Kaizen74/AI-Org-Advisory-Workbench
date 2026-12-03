@@ -1133,3 +1133,21 @@ Intelligence; tasks exist but unreviewed / unscored → counts + approve in the 
 COMPASS_RETURN_JSON|TXT). The Deliverables page shows them in an amber box ("The file was created, but
 please check before you send it"). The file is still generated; the return JSON keeps its agreed shape
 (no warning field — the format is shared across four apps). `return.json` direct route unchanged.
+
+
+## D54 — Eric's answers to the two open questions (2026-12-03)
+**1. Judgment flag (D51):** KEEP it on every task at H1–H2 (not Green-light only). Rationale: the flag
+catches a contradiction between apps (judgment step vs automation placement) that capability does not
+remove, and it matches the D50 tacit-knowledge warning's H1–H2 rule. Revisit only if real engagements
+show too many flags. No code change.
+**2. Capacity estimate (D50 #3):** KEEP as Hypothesis, with two safeguards (built):
+- **Minimum evidence:** no capacity figure unless the role has ≥ 3 reviewed tasks
+  (`MIN_REVIEWED_FOR_CAPACITY`); the role_impact detail then says "Capacity not estimated: only N
+  reviewed task(s); at least 3 are needed." (only when the role has automation-suited tasks).
+- **H2 at 0.75:** FTE = headcount × (H1 × 1.0 + H2 × 0.75) / reviewed tasks — `CAPACITY_WEIGHTS` is
+  taken from `deliverable_builders.HAS_WEIGHTS`, the AI Opportunity Index weights (test-asserted, incl.
+  the on-screen formula text).
+This deliberately changes two assertions in `test_compass_handoff.py::test_return_file_shape_grades_
+and_privacy` (RL-009 "0.5 FTE" / RL-001 "2.0 FTE" → no figure: 2 and 1 reviewed tasks). Approved
+behaviour change, not a weakened test; the new rule is asserted in its place.
+**Postponed by Eric:** time-weighting tasks by Process Map Studio work minutes.

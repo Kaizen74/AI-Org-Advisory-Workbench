@@ -263,6 +263,12 @@ and what to do (`compass_return_service.empty_warning`); the Deliverables page s
 box and `return.txt` carries it after the header. Return JSON shape unchanged. **Gate GREEN: 219
 backend tests + clean frontend build.**
 
+**Open questions answered (2026-12-03 — D54):** judgment flag stays on every H1–H2 task (no change).
+Capacity estimate (compass-return `capacity` findings) now needs ≥ 3 reviewed tasks per role and counts
+H2 at 0.75 — `CAPACITY_WEIGHTS` reuses `deliverable_builders.HAS_WEIGHTS` (Opportunity Index), always
+graded Hypothesis. Time-weighting by PMS work minutes postponed. **Gate GREEN: 221 backend tests +
+clean frontend build.**
+
 ---
 
 ## RESILIENT-BUILD SKILL — FILE MAPPING (do NOT create parallel files)

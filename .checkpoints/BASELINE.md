@@ -245,3 +245,9 @@ Meridian return keeps exactly the six original keys.
 `::test_return_with_findings_and_other_deliverables_carry_no_warning`. Invariants: an empty return is
 generated (not blocked) with one plain warning; return JSON shape unchanged; no warning when findings
 exist or for other deliverable types.
+
+
+**D54 — must not regress:** `test_compass_units.py::test_capacity_needs_three_reviewed_tasks_and_
+weights_h2`, `::test_capacity_weights_are_the_opportunity_index_weights`, and the updated capacity
+assertions in `test_compass_handoff.py::test_return_file_shape_grades_and_privacy`. Invariants: no
+capacity figure under 3 reviewed tasks; H1 = 1.0, H2 = 0.75 (= HAS_WEIGHTS); always Hypothesis.

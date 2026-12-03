@@ -1,4 +1,16 @@
 # LATEST CHECKPOINT
+**Updated:** 2026-12-03 (D54 — open questions answered; capacity safeguards; live deploy still pending Eric)
+**Phase:** post-P7 enhancement — D54 COMPLETE
+**Last completed micro-task:** D54 — judgment flag kept at H1–H2 (no change); capacity estimate now
+needs ≥3 reviewed tasks per role and counts H2 at 0.75 (Opportunity Index weights). Always Hypothesis.
+**In-flight micro-task:** none.
+**Next action (be exact):** await Eric. Branch `claude/wizardly-hawking-vfnl3j` holds D51–D54 (not yet
+merged to main). No migration since 010. Postponed: time-weighted capacity via PMS work minutes.
+**Test status:** GATE PASS — 221 backend tests + clean frontend build (2026-12-03).
+**Recovery commands:** bash scripts/gate.sh
+**Open questions for Eric:** (1) From D50: a dangling cluster_ref in a Compass hand-off — block the
+import (current) or only warn? Low priority.
+**Prior checkpoint follows (D53).**
 **Updated:** 2026-12-03 (D53 — warning on an empty findings return; live deploy still pending Eric)
 **Phase:** post-P7 enhancement — D53 COMPLETE
 **Last completed micro-task:** D53 — generating a findings return with no findings now shows a plain

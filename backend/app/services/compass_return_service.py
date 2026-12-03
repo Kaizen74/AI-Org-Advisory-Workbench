@@ -23,6 +23,7 @@ from ..models import (
     CompassRole, Dataset, Engagement, Position, Process, ProcessStep, Task, TaskAIScore, TaskLink,
 )
 from . import compass_service
+from .deliverable_builders import HAS_WEIGHTS
 from .shared_grade import GRADE_LABELS, grade_of, weakest
 from .task_intelligence_service import HUMAN_AGENCY_SCALE, human_agency_band
 from .validation_service import is_client_ready
@@ -34,8 +35,15 @@ ZONE_LABELS = {"GREEN_LIGHT": "Green light", "RED_LIGHT": "Red light",
                "ROBOTICS_GSE_LEVER": "Robotics lever", "NO_BENCHMARK_MATCH": "No benchmark"}
 AUTOMATION_BANDS = ("H1", "H2")
 AUGMENTATION_BANDS = ("H3", "H4")
-CAPACITY_METHOD = ("Estimate only: people in the role x the share of the role's reviewed tasks at "
-                   "H1-H2. Assumes every task takes equal time; not validated by finance.")
+# Capacity safeguards (D54). H2 is counted at 0.75 — the same weights as the AI Opportunity Index
+# (deliverable_builders.HAS_WEIGHTS), so the figure and the on-screen index agree. No figure on thin
+# evidence. A time-weighted version (Process Map Studio work minutes) is postponed by Eric.
+CAPACITY_WEIGHTS = {"H1": HAS_WEIGHTS["H1"], "H2": HAS_WEIGHTS["H2"]}
+MIN_REVIEWED_FOR_CAPACITY = 3
+CAPACITY_METHOD = ("Estimate only: people in the role x the weighted share of the role's reviewed "
+                   "tasks suited to automation (H1 counted in full, H2 at 0.75). Shown only when the "
+                   "role has at least 3 reviewed tasks. Assumes every task takes equal time; not "
+                   "validated by finance.")
 
 
 def _num(v: Optional[float]) -> str:
@@ -170,6 +178,9 @@ async def build(session: AsyncSession, engagement_id: str, dataset_id: Optional[
         if b["warnings"]:
             detail += (f" {b['warnings']} of the automation-suited task(s) carry a tacit-knowledge "
                        "warning — protect the judgement before automating.")
+        if auto and n < MIN_REVIEWED_FOR_CAPACITY:
+            detail += (f" Capacity not estimated: only {n} reviewed task(s); at least "
+                       f"{MIN_REVIEWED_FOR_CAPACITY} are needed.")
         # A roll-up is an inference from its tasks: never stronger than its weakest input, and never
         # above Indicated (Confirmed is reserved for the consultant's own judgement on an item).
         grade = weakest(b["grades"] + ["indicated"])
@@ -180,12 +191,14 @@ async def build(session: AsyncSession, engagement_id: str, dataset_id: Optional[
             "relates_to": relates,
             "source_note": f"Rolled up from {n} reviewed task disposition(s) in this file.",
         })
-        if auto and b["headcount"]:
-            fte = round(b["headcount"] * auto / n, 1)
+        if auto and b["headcount"] and n >= MIN_REVIEWED_FOR_CAPACITY:
+            h1, h2 = b["bands"].get("H1", 0), b["bands"].get("H2", 0)
+            share = (h1 * CAPACITY_WEIGHTS["H1"] + h2 * CAPACITY_WEIGHTS["H2"]) / n
+            fte = round(b["headcount"] * share, 1)
             capacity_findings.append({
                 "ref": r.ref, "kind": "capacity", "title": f"{r.title}: capacity freed (estimate)",
-                "detail": (f"{b['headcount']} position(s) in the role; {auto} of {n} reviewed tasks "
-                           f"at H1-H2. {CAPACITY_METHOD}"),
+                "detail": (f"{b['headcount']} position(s) in the role; of {n} reviewed tasks, {h1} at "
+                           f"H1 and {h2} at H2 (counted at 0.75). {CAPACITY_METHOD}"),
                 "grade": "hypothesis", "figure": f"{fte} FTE (estimate)",
                 "relates_to": relates, "source_note": CAPACITY_METHOD,
             })

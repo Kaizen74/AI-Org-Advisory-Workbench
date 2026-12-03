@@ -829,3 +829,11 @@ Eric chose a warning over a block. 3 tests written first (failing), then `empty_
 loaded + no tasks → warning shown and file still listed; after reviewed tasks exist → no warning; other
 deliverables → no warning; no page errors or failed calls. **Gate:** PASS — 219 backend tests + clean
 frontend build, zero regressions.
+
+
+## 2026-12-03 — D54: Eric's answers — judgment flag kept at H1–H2; capacity safeguards
+Recommendations accepted. Capacity: ≥3 reviewed tasks before a figure, H2 counted at 0.75 (the
+Opportunity Index weights). Tests first (3 failing), then the change; the D50 return test updated to the
+approved rule. Cross-app check: a return carrying capacity findings (RL-001 1.2 FTE, RL-009 0.7 FTE)
+reads cleanly through the Compass's `normaliseReturn` + contract validator. No UI or migration change.
+**Gate:** PASS — 221 backend tests + clean frontend build, zero regressions.
