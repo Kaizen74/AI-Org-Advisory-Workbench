@@ -257,6 +257,12 @@ engagement warns, then replaces. The Compass's current samples (Arden/Belmar/Cal
 No migration. **Gate GREEN: 216 backend tests + clean frontend build;** the Workbench's return files
 read cleanly through the Compass's own `normaliseReturn` + contract validator.
 
+**Empty findings return warning (2026-12-03 — D53):** generating a compass-return with no findings
+(which the Compass refuses) still creates the file but returns a plain `warnings[]` entry saying why
+and what to do (`compass_return_service.empty_warning`); the Deliverables page shows it in an amber
+box and `return.txt` carries it after the header. Return JSON shape unchanged. **Gate GREEN: 219
+backend tests + clean frontend build.**
+
 ---
 
 ## RESILIENT-BUILD SKILL — FILE MAPPING (do NOT create parallel files)

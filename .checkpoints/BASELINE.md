@@ -238,3 +238,10 @@ current samples `arden|belmar|caldera_compass_handoff.json`. Invariants: readine
 "check (detail) — required" with no `{`/`'check'`; plain-string items unchanged; no item dropped;
 return header `country` present only when the packet named a unit, placed after `engagement_key`;
 Meridian return keeps exactly the six original keys.
+
+
+**D53 — must not regress:** `test_compass_units.py::test_empty_return_is_generated_with_a_warning`,
+`::test_unreviewed_only_return_points_to_the_validation_queue`,
+`::test_return_with_findings_and_other_deliverables_carry_no_warning`. Invariants: an empty return is
+generated (not blocked) with one plain warning; return JSON shape unchanged; no warning when findings
+exist or for other deliverable types.

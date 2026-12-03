@@ -1120,3 +1120,16 @@ Arden and Meridian was run through the Compass's own `normaliseReturn` + `schema
 (the harness of its `tests/contract_test.js`): all read, zero contract errors, country Belmar /
 Arden / "" respectively. Observation: the Compass refuses a return with NO findings ("The file
 contains no findings.") — the Workbench still lets you download an empty one. Not changed here.
+
+
+## D53 — Warn (never block) on an empty findings return (2026-12-03)
+**Ask:** Eric chose "a warning is fine" (D52 open question 1). The Compass refuses a compass-return
+with no findings ("The file contains no findings.").
+**Built:** `compass_return_service.empty_warning(result)` — a plain sentence saying WHY it is empty
+and what to do: no org file loaded → upload + run Task Intelligence; no tasks extracted → run Task
+Intelligence; tasks exist but unreviewed / unscored → counts + approve in the Validation Queue.
+`return.txt` carries "WARNING: this file has no findings. …" right after the header lines.
+`POST /deliverables/generate` responses gained `warnings: []` (additive, every type; filled only for
+COMPASS_RETURN_JSON|TXT). The Deliverables page shows them in an amber box ("The file was created, but
+please check before you send it"). The file is still generated; the return JSON keeps its agreed shape
+(no warning field — the format is shared across four apps). `return.json` direct route unchanged.

@@ -391,8 +391,17 @@ async def generate(
                       file_path=str(path), provenance_summary=prov)
     session.add(row)
     await session.flush()
+    # Plain-language warnings for the person generating it (never a block). Today: an empty findings
+    # return, which Capability Compass refuses.
+    warnings: List[str] = []
+    if type in ("COMPASS_RETURN_JSON", "COMPASS_RETURN_TXT"):
+        from . import compass_return_service
+        built = await compass_return_service.build(session, engagement_id, dataset_id)
+        w = compass_return_service.empty_warning(built) if built else None
+        if w:
+            warnings.append(w)
     return {"id": row.id, "type": type, "template": theme.name, "file_path": str(path),
-            "bytes": len(data), "provenance_summary": prov}
+            "bytes": len(data), "provenance_summary": prov, "warnings": warnings}
 
 
 async def list_deliverables(session: AsyncSession, engagement_id: str) -> List[Dict]:

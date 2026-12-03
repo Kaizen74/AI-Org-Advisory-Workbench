@@ -391,6 +391,7 @@ export interface DeliverableInfo {
   provenance_summary?: ProvenanceSummary | null;
   generated_at?: string;
   bytes?: number;
+  warnings?: string[];   // plain-language notes from generation (e.g. an empty findings return)
 }
 
 export interface AppSettings {

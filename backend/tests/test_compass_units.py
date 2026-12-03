@@ -158,3 +158,60 @@ def test_return_header_satisfies_the_compass_reader_contract():
     data = json.loads(crs.to_json_bytes(result))
     assert data["format"] == "compass-return" and data["format_version"].startswith("1.")
     assert isinstance(data["country"], str) and data["findings"][0]["title"]
+
+
+# ── Empty findings return: warned, never blocked (Eric, 3 Dec 2026) ──────────
+async def _gen(api_client, eng_id, dtype, dataset_id=None):
+    params = {"engagement_id": eng_id, "type": dtype}
+    if dataset_id:
+        params["dataset_id"] = dataset_id
+    r = await api_client.post("/api/v1/deliverables/generate", params=params)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+async def test_empty_return_is_generated_with_a_warning(api_client, tmp_path, monkeypatch):
+    from app.services import deliverable_service
+    monkeypatch.setattr(deliverable_service, "OUTPUT_DIR", tmp_path)
+    eng = (await api_client.post("/api/v1/compass/apply", json={"packet": load("belmar")})).json()["engagement_id"]
+    for dtype in ("COMPASS_RETURN_JSON", "COMPASS_RETURN_TXT"):
+        g = await _gen(api_client, eng, dtype)
+        assert Path(g["file_path"]).exists()  # not blocked
+        assert len(g["warnings"]) == 1
+        w = g["warnings"][0]
+        assert "no findings" in w and "Capability Compass will not accept" in w
+        assert "org file" in w  # says WHY: nothing loaded yet
+    data = json.loads(Path((await _gen(api_client, eng, "COMPASS_RETURN_JSON"))["file_path"]).read_text())
+    assert list(data) == ["format", "format_version", "generated_at", "source_app", "engagement_key",
+                          "country", "findings"]  # the agreed shape is untouched
+    txt = (await api_client.get(f"/api/v1/compass/{eng}/return.txt")).text
+    assert "WARNING: this file has no findings" in txt.splitlines()[4]
+
+
+async def test_unreviewed_only_return_points_to_the_validation_queue(api_client, async_session,
+                                                                     tmp_path, monkeypatch):
+    from sqlalchemy import update
+    from app.models import TaskAIScore
+    from app.services import deliverable_service
+    from tests.test_compass_handoff import _engagement_with_org, _seed_tasks
+    monkeypatch.setattr(deliverable_service, "OUTPUT_DIR", tmp_path)
+    eng, ds = await _engagement_with_org(api_client)
+    await _seed_tasks(async_session, ds)
+    await async_session.execute(update(TaskAIScore).values(
+        review_state="unreviewed", source="model-inferred", reviewed_at=None))
+    w = (await _gen(api_client, eng, "COMPASS_RETURN_JSON", ds))["warnings"][0]
+    assert "6 task(s)" in w and "Validation Queue" in w
+
+
+async def test_return_with_findings_and_other_deliverables_carry_no_warning(api_client, async_session,
+                                                                           tmp_path, monkeypatch):
+    from app.services import deliverable_service
+    from tests.test_compass_handoff import _engagement_with_org, _seed_tasks
+    monkeypatch.setattr(deliverable_service, "OUTPUT_DIR", tmp_path)
+    eng, ds = await _engagement_with_org(api_client)
+    await _seed_tasks(async_session, ds)
+    assert (await _gen(api_client, eng, "COMPASS_RETURN_JSON", ds))["warnings"] == []
+    assert (await _gen(api_client, eng, "COMPASS_RETURN_TXT", ds))["warnings"] == []
+    assert (await _gen(api_client, eng, "XLSX_METRICS", ds))["warnings"] == []
+    txt = (await api_client.get(f"/api/v1/compass/{eng}/return.txt", params={"dataset_id": ds})).text
+    assert "WARNING" not in txt

@@ -821,3 +821,11 @@ the fix. Frontend: unit shown in the import preview and the roles panel. Live mo
 (Belmar, Meridian→Arden, Caldera) + the Compass's own reader on the Workbench's return files: all read,
 no contract errors, no page errors or failed calls. **Gate:** PASS — 216 backend tests + clean frontend
 build, zero regressions. PAX baseline unchanged (LOCKED 64 / 34 / 53.1% / 6,620,000 / 6).
+
+
+## 2026-12-03 — D53: warning on an empty findings return
+Eric chose a warning over a block. 3 tests written first (failing), then `empty_warning`, the
+`warnings` list on generate, the text-file line and the Deliverables amber box. Browser check: org
+loaded + no tasks → warning shown and file still listed; after reviewed tasks exist → no warning; other
+deliverables → no warning; no page errors or failed calls. **Gate:** PASS — 219 backend tests + clean
+frontend build, zero regressions.

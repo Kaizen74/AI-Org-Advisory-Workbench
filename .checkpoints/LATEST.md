@@ -1,4 +1,18 @@
 # LATEST CHECKPOINT
+**Updated:** 2026-12-03 (D53 — warning on an empty findings return; live deploy still pending Eric)
+**Phase:** post-P7 enhancement — D53 COMPLETE
+**Last completed micro-task:** D53 — generating a findings return with no findings now shows a plain
+warning in Deliverables (why it is empty + what to do; the Compass refuses empty files); the file is
+still created; return.txt carries the same warning. Eric chose warn over block.
+**In-flight micro-task:** none.
+**Next action (be exact):** await Eric. Branch `claude/wizardly-hawking-vfnl3j` holds D51–D53 (not yet
+merged to main). No migration since 010.
+**Test status:** GATE PASS — 219 backend tests + clean frontend build (2026-12-03).
+**Recovery commands:** bash scripts/gate.sh
+**Open questions for Eric:** (1) From D51: judgment flag on any H1–H2 task, or only Green-light tasks?
+(2) From D50: equal-time capacity estimate OK as a Hypothesis? Dangling cluster_ref — block (current)
+or warn?
+**Prior checkpoint follows (D52).**
 **Updated:** 2026-12-03 (D52 — W3 plain readiness items + W4 unit in the findings return; live deploy still pending Eric)
 **Phase:** post-P7 enhancement — D52 COMPLETE
 **Last completed micro-task:** D52 — readiness items from Capability Compass now read as sentences
