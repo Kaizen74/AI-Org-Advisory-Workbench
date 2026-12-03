@@ -24,7 +24,7 @@ from ..models import (
     TaxonomyCrosswalk,
     TaxonomyTask,
 )
-from . import compass_service
+from . import compass_service, pms_import_service
 from .shared_grade import grade_of, human_reviewed
 from .task_intelligence_service import apply_manual_opportunity, human_agency_band
 
@@ -85,6 +85,23 @@ async def get_queue(
     code_by_task: Dict[str, Optional[str]] = {}
     title_by_task: Dict[str, Optional[str]] = {}
     role_idx = await compass_service.role_index_for_dataset(session, dataset_id)
+    # Process Map Studio steps each task is mapped to (for the D51 judgment flag).
+    steps_by_task: Dict[str, List] = {}
+    if needed_ids:
+        from ..models import ProcessStep, TaskLink
+        rows = await session.execute(
+            select(TaskLink.task_id, ProcessStep)
+            .join(ProcessStep, TaskLink.process_step_id == ProcessStep.id)
+            .where(TaskLink.task_id.in_(needed_ids)))
+        for tid, step in rows.all():
+            steps_by_task.setdefault(tid, []).append(step)
+
+    def _jflag(task_id: str, band: Optional[str]):
+        for step in sorted(steps_by_task.get(task_id, []), key=lambda st: st.pms_step_id or ""):
+            flag = pms_import_service.judgment_flag(step, band)
+            if flag:
+                return flag
+        return None
     if dataset_id:
         await compass_service.ensure_task_codes(session, dataset_id)
     if needed_ids:
@@ -111,6 +128,7 @@ async def get_queue(
             "source": b.source, "confidence": b.confidence, "review_state": b.review_state,
             "task_code": code_by_task.get(b.task_id), "grade": grade_of(b),
             **compass_service.role_fields(role_idx, title_by_task.get(b.task_id), None),
+            "judgment_flag": None,
         })
 
     for s in ai_scores:
@@ -122,6 +140,7 @@ async def get_queue(
             "source": s.source, "confidence": s.confidence, "review_state": s.review_state,
             "task_code": code_by_task.get(s.task_id), "grade": grade_of(s),
             **compass_service.role_fields(role_idx, title_by_task.get(s.task_id), band),
+            "judgment_flag": _jflag(s.task_id, band),
         })
 
     # Reference crosswalks (global; the seed's 0.40 row lands here) — Build Spec B0.
@@ -133,6 +152,7 @@ async def get_queue(
                 "source": c.method, "confidence": c.confidence, "review_state": c.review_state,
                 "task_code": None, "grade": grade_of(c),
                 **compass_service.role_fields({}, None, None),
+                "judgment_flag": None,
             })
 
     return items

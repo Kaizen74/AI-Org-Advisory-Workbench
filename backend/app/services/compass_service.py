@@ -69,6 +69,26 @@ def _s(value) -> str:
     return value.strip() if isinstance(value, str) else ""
 
 
+def readiness_item(item) -> str:
+    """One open readiness item in plain words, worded exactly as Org Modeling does (W3). The Compass
+    writes either plain text or {check, level, detail}: "check (detail)", plus " — required" when the
+    level is "must". Plain text is kept as it is."""
+    if not isinstance(item, dict):
+        return str(item)
+    text = str(item.get("check") or "").strip()
+    if item.get("detail"):
+        text += f" ({item['detail']})" if text else str(item["detail"])
+    if item.get("level") == "must":
+        text += " — required"
+    return text
+
+
+def packet_country(packet: Dict) -> str:
+    """The unit the packet describes (`engagement.country`, W4); "" when absent or blank."""
+    eng = packet.get("engagement") if isinstance(packet.get("engagement"), dict) else {}
+    return _s(eng.get("country"))
+
+
 def packet_roles(packet: Dict) -> Tuple[List[Dict], bool]:
     """The roles written for this app (`for_apps.workbench.roles`), enriched with the full detail
     from the top-level `roles[]`. Falls back to the top-level list when the block is missing.
@@ -142,7 +162,8 @@ def validate_packet(packet) -> Tuple[List[str], List[str]]:
 
     readiness = packet.get("readiness") if isinstance(packet.get("readiness"), dict) else {}
     if readiness and readiness.get("ready") is False:
-        open_items = [str(o) for o in (readiness.get("open") or [])][:5]
+        # Every item, worded plainly — none silently dropped (W3; "must" items read "— required").
+        open_items = [t for t in (readiness_item(o) for o in (readiness.get("open") or [])) if t]
         warnings.append("Capability Compass marked this hand-off as NOT ready"
                         + (f" ({_s(readiness.get('verdict'))})" if _s(readiness.get("verdict")) else "")
                         + (": " + "; ".join(open_items) if open_items else "")
@@ -177,10 +198,11 @@ def stored_subset(packet: Dict) -> Dict:
         "engagement": _scalars(packet.get("engagement"), [
             "key", "name", "organisation", "industry", "unit", "scope", "currency", "value_unit",
             "baseline_version", "working_version"]),
+        "country": packet_country(packet) or None,  # the unit this packet describes (W4)
         "readiness": {
             "ready": bool((packet.get("readiness") or {}).get("ready", True)),
             "verdict": _s((packet.get("readiness") or {}).get("verdict")),
-            "open": [str(o)[:300] for o in ((packet.get("readiness") or {}).get("open") or [])][:20],
+            "open": [readiness_item(o)[:300] for o in ((packet.get("readiness") or {}).get("open") or [])][:20],
         },
         "reference_model": [_scalars(c, ["ref", "name", "observable_test"])
                             for c in (charter.get("reference_model") or []) if isinstance(c, dict)],
@@ -292,6 +314,14 @@ async def preview(session: AsyncSession, packet, engagement_id: Optional[str] = 
     else:
         action = "update"
         changes.append(f"Update engagement \"{target.name}\" and store key {key} on it.")
+        # One engagement holds one unit's packet (W4): say so when this file is for another unit.
+        old_country = _s(((target.compass_packet or {}).get("country")) or "")
+        new_country = packet_country(packet)
+        if target.compass_key and old_country != new_country:
+            warnings.append(
+                f"This engagement holds the packet for {old_country or 'the whole organisation'}; "
+                f"this file is for {new_country or 'the whole organisation'}. Importing replaces it, "
+                f"and the findings return will then describe {new_country or 'the whole organisation'}.")
         if target.compass_key and target.compass_key != key:
             asks.append({"field": "confirm_key_change",
                          "question": f"This engagement already carries the key "
@@ -355,7 +385,7 @@ async def preview(session: AsyncSession, packet, engagement_id: Optional[str] = 
         "ok": True, "errors": [], "warnings": warnings,
         "engagement": {"action": action, "id": target.id if target else None, "key": key,
                        "name": name, "current_name": target.name if target else None,
-                       "client_name": client_name},
+                       "client_name": client_name, "country": packet_country(packet) or None},
         "dataset_id": dataset_id, "job_titles": job_titles,
         "roles": roles_out, "match_counts": counts, "changes": changes, "asks": asks,
         "readiness": subset["readiness"],
@@ -470,7 +500,8 @@ async def state(session: AsyncSession, engagement_id: str,
         roles.append(d)
     return {
         "engagement_id": engagement_id, "imported": bool(eng.compass_key),
-        "key": eng.compass_key, "generated_at": packet.get("generated_at"),
+        "key": eng.compass_key, "country": packet.get("country"),
+        "generated_at": packet.get("generated_at"),
         "imported_at": packet.get("imported_at"), "readiness": packet.get("readiness"),
         "reference_model": packet.get("reference_model", []),
         "leapfrog_gate": packet.get("leapfrog_gate", []),

@@ -235,6 +235,40 @@ preview/confirm, roles panel, badges). C1–C8 + leapfrog gate are stored only (
 see D50). **Gate GREEN: 181 backend tests + clean frontend build, zero regressions;** live-verified in
 a browser on a DB migrated from 008 with existing data. PAX baseline still LOCKED (D9).
 
+**Process Map Studio step import + judgment flag (2026-12-02 — D51):** Workflow Mapper → "Import
+steps from Process Map Studio" reads `workbench-steps.csv` (13 or 15 columns, matched by header name)
+with preview → confirm (`POST /api/v1/workflows/import-steps?apply=`; `pms_import_service`). One
+process per stage named `<Pilot> <Stage>` (stage = Phase when the Stage column is absent), steps in
+file order with `pms_step_id`; re-import matches by S-nn, renames, inserts at position, keeps dropped
+steps marked `pms_in_latest_map=False`, never touches task links or hand-typed steps. Migration 010
+(additive): `processes.pms_stage(_order)` + reference columns on `process_steps` (reference only —
+never scored). W2: `judgment_flag` on board tasks / queue items / workflow CSV when a task at H1–H2
+sits on a judgment / Complex / Chaotic step; the frontend mirrors the rule for on-screen moves
+(parity test). **Gate GREEN: 198 backend tests + clean frontend build, zero regressions;**
+live-verified in a browser on a DB upgraded from 009. PAX baseline still LOCKED (D9).
+
+**W3 + W4 from the cross-app scan (2026-12-03 — D52):** Compass readiness items are worded as
+Org Modeling words them (`compass_service.readiness_item`: "check (detail)" + " — required" for
+`must`; plain text unchanged) in the preview warning and the stored packet, and no item is dropped
+(the old warning cut at 5). The applied packet's `engagement.country` is kept (`compass_packet.country`)
+and written as `country` in the `compass-return` header (after `engagement_key`) and in `return.txt`
+— only when known; Meridian's return keeps its six keys. Importing another unit's hand-off into an
+engagement warns, then replaces. The Compass's current samples (Arden/Belmar/Caldera) are fixtures.
+No migration. **Gate GREEN: 216 backend tests + clean frontend build;** the Workbench's return files
+read cleanly through the Compass's own `normaliseReturn` + contract validator.
+
+**Empty findings return warning (2026-12-03 — D53):** generating a compass-return with no findings
+(which the Compass refuses) still creates the file but returns a plain `warnings[]` entry saying why
+and what to do (`compass_return_service.empty_warning`); the Deliverables page shows it in an amber
+box and `return.txt` carries it after the header. Return JSON shape unchanged. **Gate GREEN: 219
+backend tests + clean frontend build.**
+
+**Open questions answered (2026-12-03 — D54):** judgment flag stays on every H1–H2 task (no change).
+Capacity estimate (compass-return `capacity` findings) now needs ≥ 3 reviewed tasks per role and counts
+H2 at 0.75 — `CAPACITY_WEIGHTS` reuses `deliverable_builders.HAS_WEIGHTS` (Opportunity Index), always
+graded Hypothesis. Time-weighting by PMS work minutes postponed. **Gate GREEN: 221 backend tests +
+clean frontend build.**
+
 ---
 
 ## RESILIENT-BUILD SKILL — FILE MAPPING (do NOT create parallel files)

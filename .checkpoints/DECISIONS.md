@@ -1048,3 +1048,106 @@ per-component gap scores (component ref, level, grade, evidence note, relates_to
 blueprint table (design choice per component, linked DC-n criteria) and a pass/fail-with-evidence
 record per leapfrog test; (e) new `kind` values in `compass-return` — a FORMAT change that needs
 Eric's sign-off across all four apps.
+
+
+## D51 — Import Process Map Studio's step file + judgment-step flag (2026-12-02)
+**Ask:** change request from Process Map Studio (its DECISIONS 116, updated 129), approved by Eric:
+W1 import `workbench-steps.csv`; W2 flag judgment steps placed in an automation zone.
+**Built (additive; migration 010):** `processes.pms_stage / pms_stage_order`; on `process_steps` the
+reference fields `pms_kind, pms_lane_role, pms_compass_role, pms_phase, pms_work_type,
+pms_rule_or_judgment, pms_work_min, pms_wait_min, pms_system_of_record` and `pms_in_latest_map`
+(True / False = "not in the latest map" / None = never imported). New `pms_import_service`
+(parse → plan → apply), route `POST /api/v1/workflows/import-steps?engagement_id=&apply=`; board +
+`list_steps` gained `pms_ref`; board gained `pms_stage(_order)`; board tasks + Validation-Queue items
+gained `judgment_flag`; workflow CSV export gained an appended `judgment_flag` column;
+`GET /workflows` items gained `pms_stage(_order)`. Frontend `components/PmsImport.tsx`.
+**Decisions taken (conservative readings; do not re-litigate without Eric):**
+1. **"Automation zone" = H1–H2** (the app's automation band, D47 header / D50 tacit warning), NOT
+   only the GREEN_LIGHT zone label (which also needs high capability). Broader, so it flags more.
+   Open question for Eric logged in LATEST.
+2. **Preview then confirm**, though the request did not ask for it — the same pattern as the
+   Compass import (D50). `apply=false` writes nothing; preview and apply run the same code path.
+3. **Process identity = name `<Pilot> <Stage>`** (case-insensitive) within the engagement. A stage
+   renamed in Process Map Studio therefore creates a new process; the old process's imported steps
+   are marked "not in the latest map" (stale-marking covers every process whose value_stream is a
+   Pilot in the file, so importing VS-01 never touches VS-02).
+4. **Hand-typed steps are never touched** (`pms_in_latest_map` stays None, never marked stale). A
+   hand-typed step that already carries the same `S-nn` inside a same-named process IS adopted.
+5. **Re-import also refreshes the reference fields** (not just the name); they are reference only.
+6. **Order:** file order for steps in the file; a step not in the file stays right after the step it
+   followed. Seq is rewritten only when it differs, so a second identical import writes nothing.
+7. **File reading:** columns matched by header NAME (so 13 or 15 columns, any order); BOM tolerated;
+   cp1252 fallback (Excel re-save); `;` delimiter accepted. Row skipped + reported when: code not
+   `^S-\d{1,6}$`, blank name, blank Pilot, or a code repeated within one stage. Non-`VS-nn` Pilot and
+   non-numeric minutes are noted, not skipped. Blank Stage cell → Phase. Stage order = the file's
+   Stage order when present, else order of first appearance (per Pilot). `judgement` → `judgment`.
+8. **Engagement key:** a different key, mixed keys, or a keyed file on an engagement with no key are
+   FLAGGED in the report; never blocked.
+9. **Judgment step** = `rule or judgment = judgment` OR work type Complex/Chaotic. Flag shown on the
+   board card + task inspector, Validation Queue, workflow CSV. Not added to the PPTX deck or the
+   compass-return file (the request says no change to the return file). Scoring is untouched
+   (test-asserted).
+10. **On-screen moves:** the board moves cards without a reload, so the frontend re-derives the flag
+   with `judgmentFlagFor` — a mirror of the backend rule. A test fails if the wording or bands drift.
+11. Process list order unchanged (created_at): stages are created in stage order on first import.
+
+
+## D52 — W3 + W4 from Process Map Studio's cross-app scan (2026-12-03)
+**Ask (Eric, CR "Section A"):** W3 plain-language readiness items; W4 the unit (`country`) in the
+findings return; refresh fixtures with the Compass's current samples. W1/W2 in the same CR were
+already built (D51) — nothing re-done.
+**Built:** `compass_service.readiness_item` (Org Modeling's `_readiness_item` wording, byte for byte:
+"check (detail)" + " — required" when level == must; plain strings unchanged), used for the preview
+warning AND the stored packet's `readiness.open`. `packet_country`; the stored packet subset gained
+top-level `country` (None when absent/blank); preview `engagement.country`; state `country`;
+`compass-return` header gains `country` right after `engagement_key` ONLY when known (Meridian stays
+exactly six keys); `return.txt` gains "Unit (country): …". Fixtures: `arden/belmar/caldera_compass_
+handoff.json` copied from Org_Capability_Diagnostic `docs/samples/countries/` (fictional; they carry
+`pilots[].stages`, which this app ignores as an unknown field). 18 new tests (`test_compass_units.py`).
+**Decisions:**
+1. **All open readiness items are listed** (the old warning cut at 5 — Caldera has 7, so two items,
+   possibly "required", vanished silently). A plain-string packet with ≤5 items reads exactly as
+   before (test-asserted).
+2. **Country written only when known**, per the CR (Org Modeling always writes it, "" for the whole
+   org). The Compass's `normaliseReturn` treats a missing key as "".
+3. **Another unit's file into an engagement that already holds a packet** (e.g. Arden over Meridian —
+   both use key MERIDIAN) is a WARNING in the preview, then replaces the unit. Not a blocking ask:
+   the unit is not something Eric typed.
+4. Packets stored before D52 keep their readiness text as stored (str of a dict, if any). No back-fill:
+   no real "not ready" packet had been imported, and the next import re-stores it in plain words.
+**Cross-app verification (mock, not in the gate):** the Workbench's real `return.json` for Belmar,
+Arden and Meridian was run through the Compass's own `normaliseReturn` + `schema.validateReturn`
+(the harness of its `tests/contract_test.js`): all read, zero contract errors, country Belmar /
+Arden / "" respectively. Observation: the Compass refuses a return with NO findings ("The file
+contains no findings.") — the Workbench still lets you download an empty one. Not changed here.
+
+
+## D53 — Warn (never block) on an empty findings return (2026-12-03)
+**Ask:** Eric chose "a warning is fine" (D52 open question 1). The Compass refuses a compass-return
+with no findings ("The file contains no findings.").
+**Built:** `compass_return_service.empty_warning(result)` — a plain sentence saying WHY it is empty
+and what to do: no org file loaded → upload + run Task Intelligence; no tasks extracted → run Task
+Intelligence; tasks exist but unreviewed / unscored → counts + approve in the Validation Queue.
+`return.txt` carries "WARNING: this file has no findings. …" right after the header lines.
+`POST /deliverables/generate` responses gained `warnings: []` (additive, every type; filled only for
+COMPASS_RETURN_JSON|TXT). The Deliverables page shows them in an amber box ("The file was created, but
+please check before you send it"). The file is still generated; the return JSON keeps its agreed shape
+(no warning field — the format is shared across four apps). `return.json` direct route unchanged.
+
+
+## D54 — Eric's answers to the two open questions (2026-12-03)
+**1. Judgment flag (D51):** KEEP it on every task at H1–H2 (not Green-light only). Rationale: the flag
+catches a contradiction between apps (judgment step vs automation placement) that capability does not
+remove, and it matches the D50 tacit-knowledge warning's H1–H2 rule. Revisit only if real engagements
+show too many flags. No code change.
+**2. Capacity estimate (D50 #3):** KEEP as Hypothesis, with two safeguards (built):
+- **Minimum evidence:** no capacity figure unless the role has ≥ 3 reviewed tasks
+  (`MIN_REVIEWED_FOR_CAPACITY`); the role_impact detail then says "Capacity not estimated: only N
+  reviewed task(s); at least 3 are needed." (only when the role has automation-suited tasks).
+- **H2 at 0.75:** FTE = headcount × (H1 × 1.0 + H2 × 0.75) / reviewed tasks — `CAPACITY_WEIGHTS` is
+  taken from `deliverable_builders.HAS_WEIGHTS`, the AI Opportunity Index weights (test-asserted, incl.
+  the on-screen formula text).
+This deliberately changes two assertions in `test_compass_handoff.py::test_return_file_shape_grades_
+and_privacy` (RL-009 "0.5 FTE" / RL-001 "2.0 FTE" → no figure: 2 and 1 reviewed tasks). Approved
+behaviour change, not a weakened test; the new rule is asserted in its place.
+**Postponed by Eric:** time-weighting tasks by Process Map Studio work minutes.

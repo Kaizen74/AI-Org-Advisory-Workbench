@@ -799,3 +799,41 @@ against a database migrated from 008 with pre-existing data; (8) docs.
 24 new backend tests (sample packet + 3 broken copies, standalone, anonymisation, auth, audit,
 migration 009 round-trip). **Gate:** PASS — 181 backend tests + clean frontend build, zero regressions.
 PAX baseline unchanged (LOCKED 64 / 34 / 53.1% / 6,620,000 / 6).
+
+
+## 2026-12-02 — D51: import Process Map Studio's step file + judgment-step flag
+Session start: PR #2 (D50) was merged to main; branch restarted from main 0457b19; gate GREEN (181).
+Micro-tasks (each tested + committed): (1) migration 010 + model columns; (2) `pms_import_service`
+parse/plan/apply + `POST /workflows/import-steps`; (3) wiring into board / steps / queue / CSV
+export + W2 judgment flag; (4) 16 acceptance tests + migration-010 round-trip; (5) frontend import
+dialog, step chips + reference panel, flag on card / inspector / queue; (6) found and fixed a stale
+flag after an on-screen drag (frontend mirror of the rule + parity test); (7) live browser mock run
+on a DB upgraded from 009 with hand-typed data; header-layout polish; (8) docs.
+**Gate:** PASS — 198 backend tests + clean frontend build, zero regressions. PAX baseline unchanged
+(LOCKED 64 / 34 / 53.1% / 6,620,000 / 6 — also asserted after an import).
+
+
+## 2026-12-03 — D52: W3 (plain readiness items) + W4 (unit in the findings return)
+Session start: gate GREEN (198) on branch (D51 not yet merged to main). Read the Compass
+(Org_Capability_Diagnostic) and Org Modeling repos read-only for the samples, `normaliseReturn` and
+`_readiness_item`. Fix protocol: 18 tests written first (collection failed — function missing), then
+the fix. Frontend: unit shown in the import preview and the roles panel. Live mock run in a browser
+(Belmar, Meridian→Arden, Caldera) + the Compass's own reader on the Workbench's return files: all read,
+no contract errors, no page errors or failed calls. **Gate:** PASS — 216 backend tests + clean frontend
+build, zero regressions. PAX baseline unchanged (LOCKED 64 / 34 / 53.1% / 6,620,000 / 6).
+
+
+## 2026-12-03 — D53: warning on an empty findings return
+Eric chose a warning over a block. 3 tests written first (failing), then `empty_warning`, the
+`warnings` list on generate, the text-file line and the Deliverables amber box. Browser check: org
+loaded + no tasks → warning shown and file still listed; after reviewed tasks exist → no warning; other
+deliverables → no warning; no page errors or failed calls. **Gate:** PASS — 219 backend tests + clean
+frontend build, zero regressions.
+
+
+## 2026-12-03 — D54: Eric's answers — judgment flag kept at H1–H2; capacity safeguards
+Recommendations accepted. Capacity: ≥3 reviewed tasks before a figure, H2 counted at 0.75 (the
+Opportunity Index weights). Tests first (3 failing), then the change; the D50 return test updated to the
+approved rule. Cross-app check: a return carrying capacity findings (RL-001 1.2 FTE, RL-009 0.7 FTE)
+reads cleanly through the Compass's `normaliseReturn` + contract validator. No UI or migration change.
+**Gate:** PASS — 221 backend tests + clean frontend build, zero regressions.

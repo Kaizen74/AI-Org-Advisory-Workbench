@@ -1,4 +1,65 @@
 # LATEST CHECKPOINT
+**Updated:** 2026-12-03 (D54 — open questions answered; capacity safeguards; live deploy still pending Eric)
+**Phase:** post-P7 enhancement — D54 COMPLETE
+**Last completed micro-task:** D54 — judgment flag kept at H1–H2 (no change); capacity estimate now
+needs ≥3 reviewed tasks per role and counts H2 at 0.75 (Opportunity Index weights). Always Hypothesis.
+**In-flight micro-task:** none.
+**Next action (be exact):** await Eric. Branch `claude/wizardly-hawking-vfnl3j` holds D51–D54 (not yet
+merged to main). No migration since 010. Postponed: time-weighted capacity via PMS work minutes.
+**Test status:** GATE PASS — 221 backend tests + clean frontend build (2026-12-03).
+**Recovery commands:** bash scripts/gate.sh
+**Open questions for Eric:** (1) From D50: a dangling cluster_ref in a Compass hand-off — block the
+import (current) or only warn? Low priority.
+**Prior checkpoint follows (D53).**
+**Updated:** 2026-12-03 (D53 — warning on an empty findings return; live deploy still pending Eric)
+**Phase:** post-P7 enhancement — D53 COMPLETE
+**Last completed micro-task:** D53 — generating a findings return with no findings now shows a plain
+warning in Deliverables (why it is empty + what to do; the Compass refuses empty files); the file is
+still created; return.txt carries the same warning. Eric chose warn over block.
+**In-flight micro-task:** none.
+**Next action (be exact):** await Eric. Branch `claude/wizardly-hawking-vfnl3j` holds D51–D53 (not yet
+merged to main). No migration since 010.
+**Test status:** GATE PASS — 219 backend tests + clean frontend build (2026-12-03).
+**Recovery commands:** bash scripts/gate.sh
+**Open questions for Eric:** (1) From D51: judgment flag on any H1–H2 task, or only Green-light tasks?
+(2) From D50: equal-time capacity estimate OK as a Hypothesis? Dangling cluster_ref — block (current)
+or warn?
+**Prior checkpoint follows (D52).**
+**Updated:** 2026-12-03 (D52 — W3 plain readiness items + W4 unit in the findings return; live deploy still pending Eric)
+**Phase:** post-P7 enhancement — D52 COMPLETE
+**Last completed micro-task:** D52 — readiness items from Capability Compass now read as sentences
+("Baseline version saved (…) — required"), every item listed; the findings return carries
+`country` (e.g. "Belmar") when the applied hand-off named a unit, and the import preview / roles
+panel show the unit. The Compass's three current samples are now test fixtures. Verified against the
+Compass's own `normaliseReturn` + contract validator.
+**In-flight micro-task:** none.
+**Next action (be exact):** await Eric. Branch `claude/wizardly-hawking-vfnl3j` holds D51 + D52 (not
+yet merged to main). No migration in D52.
+**Test status:** GATE PASS — 216 backend tests + clean frontend build (2026-12-03).
+**Recovery commands:** bash scripts/gate.sh
+**Open questions for Eric:** (1) The Compass refuses a findings return with no findings; should the
+Workbench warn (or block the download) when a return would be empty? (2) From D51: judgment flag on
+any H1–H2 task, or only Green-light tasks? (3) From D50: equal-time capacity estimate OK as a
+Hypothesis? Dangling cluster_ref — block (current) or warn?
+**Prior checkpoint follows (D51).**
+**Updated:** 2026-12-02 (D51 — Process Map Studio step-file import + judgment flag; live deploy still pending Eric)
+**Phase:** post-P7 enhancement — D51 COMPLETE
+**Last completed micro-task:** D51 — Workflow Mapper → "Import steps from Process Map Studio" reads
+`workbench-steps.csv` (13 or 15 columns): preview → confirm; one process per stage (`<Pilot> <Stage>`,
+value_stream = Pilot), steps in file order with `pms_step_id`; re-import matches by S-nn (renames,
+inserts at position, keeps dropped steps marked "not in latest map", tasks stay mapped); malformed
+codes reported; other engagement key flagged. Reference fields shown on the step, never scored. W2:
+"◆ judgment" flag on H1–H2 tasks placed on judgment / Complex / Chaotic steps (board, inspector,
+Validation Queue, workflow CSV). Migration 010 (additive, reversible).
+**In-flight micro-task:** none.
+**Next action (be exact):** await Eric. Railway applies migration 010 itself on the next deploy
+(`alembic upgrade head` in the Procfile).
+**Test status:** GATE PASS — 198 backend tests + clean frontend build (2026-12-02).
+**Recovery commands:** bash scripts/gate.sh
+**Open questions for Eric:** (1) "Automation zone" is read as H1–H2 (any capability). Should the
+judgment flag fire only on Green-light tasks (H1–H2 AND high capability) instead? (2) Still open from
+D50: equal-time capacity estimate OK as a Hypothesis? Should a dangling cluster_ref block or warn?
+**Prior checkpoint follows (D50).**
 **Updated:** 2026-11-12 (D50 — shared language + hand-off with Capability Compass; live deploy still pending Eric)
 **Phase:** post-P7 enhancement — D50 COMPLETE
 **Last completed micro-task:** D50 — the app now reads `compass-handoff` v1.x (Engagements →

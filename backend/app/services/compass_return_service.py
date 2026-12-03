@@ -23,6 +23,7 @@ from ..models import (
     CompassRole, Dataset, Engagement, Position, Process, ProcessStep, Task, TaskAIScore, TaskLink,
 )
 from . import compass_service
+from .deliverable_builders import HAS_WEIGHTS
 from .shared_grade import GRADE_LABELS, grade_of, weakest
 from .task_intelligence_service import HUMAN_AGENCY_SCALE, human_agency_band
 from .validation_service import is_client_ready
@@ -34,8 +35,15 @@ ZONE_LABELS = {"GREEN_LIGHT": "Green light", "RED_LIGHT": "Red light",
                "ROBOTICS_GSE_LEVER": "Robotics lever", "NO_BENCHMARK_MATCH": "No benchmark"}
 AUTOMATION_BANDS = ("H1", "H2")
 AUGMENTATION_BANDS = ("H3", "H4")
-CAPACITY_METHOD = ("Estimate only: people in the role x the share of the role's reviewed tasks at "
-                   "H1-H2. Assumes every task takes equal time; not validated by finance.")
+# Capacity safeguards (D54). H2 is counted at 0.75 — the same weights as the AI Opportunity Index
+# (deliverable_builders.HAS_WEIGHTS), so the figure and the on-screen index agree. No figure on thin
+# evidence. A time-weighted version (Process Map Studio work minutes) is postponed by Eric.
+CAPACITY_WEIGHTS = {"H1": HAS_WEIGHTS["H1"], "H2": HAS_WEIGHTS["H2"]}
+MIN_REVIEWED_FOR_CAPACITY = 3
+CAPACITY_METHOD = ("Estimate only: people in the role x the weighted share of the role's reviewed "
+                   "tasks suited to automation (H1 counted in full, H2 at 0.75). Shown only when the "
+                   "role has at least 3 reviewed tasks. Assumes every task takes equal time; not "
+                   "validated by finance.")
 
 
 def _num(v: Optional[float]) -> str:
@@ -63,11 +71,12 @@ async def build(session: AsyncSession, engagement_id: str, dataset_id: Optional[
 
     findings: List[Dict] = []
     meta = {"tasks_total": 0, "tasks_included": 0, "excluded_unreviewed": 0, "excluded_unscored": 0,
-            "roles_matched": 0, "roles_absent": [], "roles_unmatched": []}
+            "roles_matched": 0, "roles_absent": [], "roles_unmatched": [], "has_dataset": False}
     role_idx = await compass_service.role_index(session, engagement_id)
     per_role: Dict[str, Dict] = {}
 
     if ds is not None:
+        meta["has_dataset"] = True
         await compass_service.ensure_task_codes(session, dataset_id)
         positions = {p.id: p for p in await session.scalars(
             select(Position).where(Position.dataset_id == dataset_id))}
@@ -169,6 +178,9 @@ async def build(session: AsyncSession, engagement_id: str, dataset_id: Optional[
         if b["warnings"]:
             detail += (f" {b['warnings']} of the automation-suited task(s) carry a tacit-knowledge "
                        "warning — protect the judgement before automating.")
+        if auto and n < MIN_REVIEWED_FOR_CAPACITY:
+            detail += (f" Capacity not estimated: only {n} reviewed task(s); at least "
+                       f"{MIN_REVIEWED_FOR_CAPACITY} are needed.")
         # A roll-up is an inference from its tasks: never stronger than its weakest input, and never
         # above Indicated (Confirmed is reserved for the consultant's own judgement on an item).
         grade = weakest(b["grades"] + ["indicated"])
@@ -179,12 +191,14 @@ async def build(session: AsyncSession, engagement_id: str, dataset_id: Optional[
             "relates_to": relates,
             "source_note": f"Rolled up from {n} reviewed task disposition(s) in this file.",
         })
-        if auto and b["headcount"]:
-            fte = round(b["headcount"] * auto / n, 1)
+        if auto and b["headcount"] and n >= MIN_REVIEWED_FOR_CAPACITY:
+            h1, h2 = b["bands"].get("H1", 0), b["bands"].get("H2", 0)
+            share = (h1 * CAPACITY_WEIGHTS["H1"] + h2 * CAPACITY_WEIGHTS["H2"]) / n
+            fte = round(b["headcount"] * share, 1)
             capacity_findings.append({
                 "ref": r.ref, "kind": "capacity", "title": f"{r.title}: capacity freed (estimate)",
-                "detail": (f"{b['headcount']} position(s) in the role; {auto} of {n} reviewed tasks "
-                           f"at H1-H2. {CAPACITY_METHOD}"),
+                "detail": (f"{b['headcount']} position(s) in the role; of {n} reviewed tasks, {h1} at "
+                           f"H1 and {h2} at H2 (counted at 0.75). {CAPACITY_METHOD}"),
                 "grade": "hypothesis", "figure": f"{fte} FTE (estimate)",
                 "relates_to": relates, "source_note": CAPACITY_METHOD,
             })
@@ -193,9 +207,40 @@ async def build(session: AsyncSession, engagement_id: str, dataset_id: Optional[
         "format": FORMAT, "format_version": FORMAT_VERSION,
         "generated_at": datetime.utcnow().isoformat(timespec="seconds") + "Z",
         "source_app": SOURCE_APP, "engagement_key": eng.compass_key or "",
-        "findings": role_findings + capacity_findings + findings,
     }
+    # The unit (W4): written only when the applied packet named one, so the Compass can flag a file
+    # imported into another unit's workspace. compass-return 1.0 already allows the field.
+    country = str(((eng.compass_packet or {}).get("country")) or "").strip()
+    if country:
+        packet["country"] = country
+    packet["findings"] = role_findings + capacity_findings + findings
     return {"packet": packet, "meta": meta}
+
+
+_COMPASS_REFUSES = "Capability Compass will not accept a findings file with no findings"
+
+
+def empty_warning(result: Dict) -> Optional[str]:
+    """A plain-language warning when the return has no findings (the Compass refuses such a file),
+    saying why and what to do. None when there is at least one finding. A warning, never a block."""
+    if result["packet"]["findings"]:
+        return None
+    m = result["meta"]
+    head = "This findings return has no findings yet: "
+    if not m.get("has_dataset"):
+        return (head + "no org file is loaded for this engagement. " + _COMPASS_REFUSES
+                + " — upload the org file and run Task Intelligence first.")
+    if not m["tasks_total"]:
+        return (head + "no tasks have been extracted from the org file. " + _COMPASS_REFUSES
+                + " — run Task Intelligence first.")
+    why = []
+    if m["excluded_unreviewed"]:
+        why.append(f"{m['excluded_unreviewed']} task(s) are left out because their AI score has not "
+                   "been reviewed")
+    if m["excluded_unscored"]:
+        why.append(f"{m['excluded_unscored']} task(s) have no AI score")
+    return (head + "; ".join(why) + ". " + _COMPASS_REFUSES
+            + " — approve the tasks in the Validation Queue first.")
 
 
 def to_json_bytes(result: Dict) -> bytes:
@@ -210,6 +255,9 @@ def to_text(result: Dict) -> str:
         "AI ORG ADVISORY WORKBENCH - FINDINGS RETURN",
         f"Format: {p['format']} v{p['format_version']}   Generated: {p['generated_at']}",
         f"Engagement key: {key or '(none - this engagement is not linked to Capability Compass)'}",
+    ] + ([f"Unit (country): {p['country']}"] if p.get("country") else []) + (
+        [f"WARNING: this file has no findings. {empty_warning(result)}"] if empty_warning(result) else []
+    ) + [
         "",
         "What is in this file",
         f"- {m['tasks_included']} of {m['tasks_total']} task(s) are included.",

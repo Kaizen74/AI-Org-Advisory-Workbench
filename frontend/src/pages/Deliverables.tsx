@@ -27,6 +27,7 @@ export default function Deliverables({
   const [scenarioId, setScenarioId] = useState<string>("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [warnings, setWarnings] = useState<string[]>([]);
   const [template, setTemplate] = useState("minimal");
 
   async function refresh() {
@@ -48,8 +49,10 @@ export default function Deliverables({
     if (!engagementId) return;
     setBusy(type);
     setError("");
+    setWarnings([]);
     try {
-      await api.generateDeliverable(engagementId, type, { ...opts, template });
+      const r = await api.generateDeliverable(engagementId, type, { ...opts, template });
+      setWarnings(r.warnings ?? []);
       await refresh();
     } catch (e) {
       setError(String((e as Error).message ?? e));
@@ -65,6 +68,14 @@ export default function Deliverables({
   return (
     <div className="space-y-5">
       {error && <ErrorNote message={error} />}
+      {warnings.length > 0 && (
+        <div className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <div className="font-semibold">The file was created, but please check before you send it</div>
+          <ul className="mt-1 list-inside list-disc space-y-1">
+            {warnings.map((w) => <li key={w}>{w}</li>)}
+          </ul>
+        </div>
+      )}
 
       <Card title="Generate (modern-minimalist template)">
         <p className="mb-3 text-xs text-slate-500">

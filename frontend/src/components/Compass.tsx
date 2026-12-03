@@ -285,6 +285,10 @@ export function CompassImport({
             </div>
           )}
           <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700">
+            <div className="mb-1">
+              Unit: <b>{preview.engagement?.country || "Whole organisation"}</b>
+              {preview.engagement?.country && <span className="text-slate-500"> — the findings return will name this unit.</span>}
+            </div>
             <div className="font-semibold">If you confirm, this will happen</div>
             <ul className="mt-1 list-inside list-disc space-y-1">
               {(preview.changes ?? []).map((c) => (
@@ -430,7 +434,8 @@ export function CompassRolesPanel({
     <Card title={title}>
       {error && <ErrorNote message={error} />}
       <p className="mb-2 text-xs text-slate-500">
-        Engagement key <b className="font-mono">{state.key}</b>. Roles are listed in the order
+        Engagement key <b className="font-mono">{state.key}</b>
+        {state.country ? <> · unit <b>{state.country}</b></> : <> · whole organisation</>}. Roles are listed in the order
         Capability Compass set; their tasks are offered first in Task Intelligence and the Workflow
         Mapper. IDs are kept exactly as received.
         {state.readiness && state.readiness.ready === false && (

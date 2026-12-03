@@ -221,3 +221,33 @@ nothing; Compass refs stored exactly as received; near-matches never auto-applie
 reused; unreviewed model-inferred content absent from the return file; return JSON has exactly the
 six agreed top-level fields; no names in any return output; every Compass field is null and every
 existing export column unmoved when no packet is loaded (standalone).
+
+
+**D51 (Process Map Studio step import) — must not regress:** `tests/test_pms_step_import.py`
+(16 tests) + `test_migration.py::test_migration_010_adds_and_removes_pms_step_columns`. Fixture:
+`tests/fixtures/meridian_workbench_steps.csv` (fictional, BOM, 13 columns). Invariants: preview
+writes nothing; second identical import changes nothing; rename keeps task links; malformed codes
+reported + skipped; no Stage columns → stages from Phase in first-appearance order; dropped steps
+kept + marked; hand-typed steps untouched; key mismatch flagged not blocked; judgment flag only at
+H1–H2 on a judgment/Complex/Chaotic step and never changes scoring; frontend flag wording == backend;
+earlier workflow-CSV columns unmoved; PAX metrics unchanged after an import.
+
+
+**D52 (W3/W4) — must not regress:** `tests/test_compass_units.py` (18 tests). Fixtures: the Compass's
+current samples `arden|belmar|caldera_compass_handoff.json`. Invariants: readiness items read as
+"check (detail) — required" with no `{`/`'check'`; plain-string items unchanged; no item dropped;
+return header `country` present only when the packet named a unit, placed after `engagement_key`;
+Meridian return keeps exactly the six original keys.
+
+
+**D53 — must not regress:** `test_compass_units.py::test_empty_return_is_generated_with_a_warning`,
+`::test_unreviewed_only_return_points_to_the_validation_queue`,
+`::test_return_with_findings_and_other_deliverables_carry_no_warning`. Invariants: an empty return is
+generated (not blocked) with one plain warning; return JSON shape unchanged; no warning when findings
+exist or for other deliverable types.
+
+
+**D54 — must not regress:** `test_compass_units.py::test_capacity_needs_three_reviewed_tasks_and_
+weights_h2`, `::test_capacity_weights_are_the_opportunity_index_weights`, and the updated capacity
+assertions in `test_compass_handoff.py::test_return_file_shape_grades_and_privacy`. Invariants: no
+capacity figure under 3 reviewed tasks; H1 = 1.0, H2 = 0.75 (= HAS_WEIGHTS); always Hypothesis.
