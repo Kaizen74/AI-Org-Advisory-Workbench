@@ -247,6 +247,16 @@ sits on a judgment / Complex / Chaotic step; the frontend mirrors the rule for o
 (parity test). **Gate GREEN: 198 backend tests + clean frontend build, zero regressions;**
 live-verified in a browser on a DB upgraded from 009. PAX baseline still LOCKED (D9).
 
+**W3 + W4 from the cross-app scan (2026-12-03 — D52):** Compass readiness items are worded as
+Org Modeling words them (`compass_service.readiness_item`: "check (detail)" + " — required" for
+`must`; plain text unchanged) in the preview warning and the stored packet, and no item is dropped
+(the old warning cut at 5). The applied packet's `engagement.country` is kept (`compass_packet.country`)
+and written as `country` in the `compass-return` header (after `engagement_key`) and in `return.txt`
+— only when known; Meridian's return keeps its six keys. Importing another unit's hand-off into an
+engagement warns, then replaces. The Compass's current samples (Arden/Belmar/Caldera) are fixtures.
+No migration. **Gate GREEN: 216 backend tests + clean frontend build;** the Workbench's return files
+read cleanly through the Compass's own `normaliseReturn` + contract validator.
+
 ---
 
 ## RESILIENT-BUILD SKILL — FILE MAPPING (do NOT create parallel files)

@@ -231,3 +231,10 @@ reported + skipped; no Stage columns → stages from Phase in first-appearance o
 kept + marked; hand-typed steps untouched; key mismatch flagged not blocked; judgment flag only at
 H1–H2 on a judgment/Complex/Chaotic step and never changes scoring; frontend flag wording == backend;
 earlier workflow-CSV columns unmoved; PAX metrics unchanged after an import.
+
+
+**D52 (W3/W4) — must not regress:** `tests/test_compass_units.py` (18 tests). Fixtures: the Compass's
+current samples `arden|belmar|caldera_compass_handoff.json`. Invariants: readiness items read as
+"check (detail) — required" with no `{`/`'check'`; plain-string items unchanged; no item dropped;
+return header `country` present only when the packet named a unit, placed after `engagement_key`;
+Meridian return keeps exactly the six original keys.

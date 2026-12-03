@@ -1090,3 +1090,33 @@ gained `judgment_flag`; workflow CSV export gained an appended `judgment_flag` c
 10. **On-screen moves:** the board moves cards without a reload, so the frontend re-derives the flag
    with `judgmentFlagFor` — a mirror of the backend rule. A test fails if the wording or bands drift.
 11. Process list order unchanged (created_at): stages are created in stage order on first import.
+
+
+## D52 — W3 + W4 from Process Map Studio's cross-app scan (2026-12-03)
+**Ask (Eric, CR "Section A"):** W3 plain-language readiness items; W4 the unit (`country`) in the
+findings return; refresh fixtures with the Compass's current samples. W1/W2 in the same CR were
+already built (D51) — nothing re-done.
+**Built:** `compass_service.readiness_item` (Org Modeling's `_readiness_item` wording, byte for byte:
+"check (detail)" + " — required" when level == must; plain strings unchanged), used for the preview
+warning AND the stored packet's `readiness.open`. `packet_country`; the stored packet subset gained
+top-level `country` (None when absent/blank); preview `engagement.country`; state `country`;
+`compass-return` header gains `country` right after `engagement_key` ONLY when known (Meridian stays
+exactly six keys); `return.txt` gains "Unit (country): …". Fixtures: `arden/belmar/caldera_compass_
+handoff.json` copied from Org_Capability_Diagnostic `docs/samples/countries/` (fictional; they carry
+`pilots[].stages`, which this app ignores as an unknown field). 18 new tests (`test_compass_units.py`).
+**Decisions:**
+1. **All open readiness items are listed** (the old warning cut at 5 — Caldera has 7, so two items,
+   possibly "required", vanished silently). A plain-string packet with ≤5 items reads exactly as
+   before (test-asserted).
+2. **Country written only when known**, per the CR (Org Modeling always writes it, "" for the whole
+   org). The Compass's `normaliseReturn` treats a missing key as "".
+3. **Another unit's file into an engagement that already holds a packet** (e.g. Arden over Meridian —
+   both use key MERIDIAN) is a WARNING in the preview, then replaces the unit. Not a blocking ask:
+   the unit is not something Eric typed.
+4. Packets stored before D52 keep their readiness text as stored (str of a dict, if any). No back-fill:
+   no real "not ready" packet had been imported, and the next import re-stores it in plain words.
+**Cross-app verification (mock, not in the gate):** the Workbench's real `return.json` for Belmar,
+Arden and Meridian was run through the Compass's own `normaliseReturn` + `schema.validateReturn`
+(the harness of its `tests/contract_test.js`): all read, zero contract errors, country Belmar /
+Arden / "" respectively. Observation: the Compass refuses a return with NO findings ("The file
+contains no findings.") — the Workbench still lets you download an empty one. Not changed here.

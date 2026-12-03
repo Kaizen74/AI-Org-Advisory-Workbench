@@ -811,3 +811,13 @@ flag after an on-screen drag (frontend mirror of the rule + parity test); (7) li
 on a DB upgraded from 009 with hand-typed data; header-layout polish; (8) docs.
 **Gate:** PASS — 198 backend tests + clean frontend build, zero regressions. PAX baseline unchanged
 (LOCKED 64 / 34 / 53.1% / 6,620,000 / 6 — also asserted after an import).
+
+
+## 2026-12-03 — D52: W3 (plain readiness items) + W4 (unit in the findings return)
+Session start: gate GREEN (198) on branch (D51 not yet merged to main). Read the Compass
+(Org_Capability_Diagnostic) and Org Modeling repos read-only for the samples, `normaliseReturn` and
+`_readiness_item`. Fix protocol: 18 tests written first (collection failed — function missing), then
+the fix. Frontend: unit shown in the import preview and the roles panel. Live mock run in a browser
+(Belmar, Meridian→Arden, Caldera) + the Compass's own reader on the Workbench's return files: all read,
+no contract errors, no page errors or failed calls. **Gate:** PASS — 216 backend tests + clean frontend
+build, zero regressions. PAX baseline unchanged (LOCKED 64 / 34 / 53.1% / 6,620,000 / 6).

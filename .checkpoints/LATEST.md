@@ -1,4 +1,21 @@
 # LATEST CHECKPOINT
+**Updated:** 2026-12-03 (D52 — W3 plain readiness items + W4 unit in the findings return; live deploy still pending Eric)
+**Phase:** post-P7 enhancement — D52 COMPLETE
+**Last completed micro-task:** D52 — readiness items from Capability Compass now read as sentences
+("Baseline version saved (…) — required"), every item listed; the findings return carries
+`country` (e.g. "Belmar") when the applied hand-off named a unit, and the import preview / roles
+panel show the unit. The Compass's three current samples are now test fixtures. Verified against the
+Compass's own `normaliseReturn` + contract validator.
+**In-flight micro-task:** none.
+**Next action (be exact):** await Eric. Branch `claude/wizardly-hawking-vfnl3j` holds D51 + D52 (not
+yet merged to main). No migration in D52.
+**Test status:** GATE PASS — 216 backend tests + clean frontend build (2026-12-03).
+**Recovery commands:** bash scripts/gate.sh
+**Open questions for Eric:** (1) The Compass refuses a findings return with no findings; should the
+Workbench warn (or block the download) when a return would be empty? (2) From D51: judgment flag on
+any H1–H2 task, or only Green-light tasks? (3) From D50: equal-time capacity estimate OK as a
+Hypothesis? Dangling cluster_ref — block (current) or warn?
+**Prior checkpoint follows (D51).**
 **Updated:** 2026-12-02 (D51 — Process Map Studio step-file import + judgment flag; live deploy still pending Eric)
 **Phase:** post-P7 enhancement — D51 COMPLETE
 **Last completed micro-task:** D51 — Workflow Mapper → "Import steps from Process Map Studio" reads

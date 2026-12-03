@@ -212,6 +212,13 @@ you import first, upload the CSV and click the "Same title found in the org file
 | **Indicated** | You approved (or edited) it in the Validation Queue. |
 | **Confirmed** | You raised it yourself: tick **Show reviewed** in the Validation Queue, then click **raise to Confirmed**. The app never sets this on its own. |
 
+**Units (countries):** a hand-off for one unit (for example Belmar) names it in the preview and on
+the roles panel. The findings return then carries `"country": "Belmar"`, so Capability Compass can
+flag a file brought into the wrong unit's workspace. A whole-organisation hand-off carries no country.
+One engagement holds one unit's hand-off: importing another unit's file into it warns you first and
+then replaces it. If Compass marked a hand-off "not ready", every open item is listed in plain words,
+and required items end in "— required". You can still import it.
+
 **The return file** contains three kinds of finding: task dispositions (`T-nnn`), role impact
 (`RL-nnn`) and capacity (FTE freed — always an *estimate*, always graded Hypothesis). Unreviewed AI
 content is left out, exactly as in every other deliverable. It contains no names of people, no API
