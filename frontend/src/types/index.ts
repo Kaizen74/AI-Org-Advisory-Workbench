@@ -63,6 +63,7 @@ export interface CompassPreview {
     name: string;
     current_name?: string | null;
     client_name: string;
+    country?: string | null;           // the unit the packet describes (engagement.country)
   };
   dataset_id?: string | null;
   job_titles?: string[];
@@ -85,6 +86,7 @@ export interface CompassState {
   engagement_id: string;
   imported: boolean;
   key?: string | null;
+  country?: string | null;             // the unit this engagement's packet describes; null = whole organisation
   generated_at?: string | null;
   imported_at?: string | null;
   readiness?: { ready: boolean; verdict?: string; open?: string[] } | null;

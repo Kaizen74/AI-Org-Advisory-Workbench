@@ -193,8 +193,13 @@ async def build(session: AsyncSession, engagement_id: str, dataset_id: Optional[
         "format": FORMAT, "format_version": FORMAT_VERSION,
         "generated_at": datetime.utcnow().isoformat(timespec="seconds") + "Z",
         "source_app": SOURCE_APP, "engagement_key": eng.compass_key or "",
-        "findings": role_findings + capacity_findings + findings,
     }
+    # The unit (W4): written only when the applied packet named one, so the Compass can flag a file
+    # imported into another unit's workspace. compass-return 1.0 already allows the field.
+    country = str(((eng.compass_packet or {}).get("country")) or "").strip()
+    if country:
+        packet["country"] = country
+    packet["findings"] = role_findings + capacity_findings + findings
     return {"packet": packet, "meta": meta}
 
 
@@ -210,6 +215,7 @@ def to_text(result: Dict) -> str:
         "AI ORG ADVISORY WORKBENCH - FINDINGS RETURN",
         f"Format: {p['format']} v{p['format_version']}   Generated: {p['generated_at']}",
         f"Engagement key: {key or '(none - this engagement is not linked to Capability Compass)'}",
+    ] + ([f"Unit (country): {p['country']}"] if p.get("country") else []) + [
         "",
         "What is in this file",
         f"- {m['tasks_included']} of {m['tasks_total']} task(s) are included.",

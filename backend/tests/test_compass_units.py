@@ -1,0 +1,160 @@
+"""W3 + W4 (3 Dec 2026 cross-app scan) — readiness items in plain words; the unit ("country") in the
+return file. Fixtures are the Capability Compass's current samples (fictional), copied from its
+`docs/samples/countries/`: Arden, Belmar, Caldera — they carry `engagement.country`, readiness
+items as {check, level, detail}, and `pilots[].stages`. No AI calls.
+"""
+from __future__ import annotations
+
+import copy
+import json
+from pathlib import Path
+
+import pytest
+
+from app.services.compass_service import readiness_item, validate_packet
+
+FIX = Path(__file__).parent / "fixtures"
+
+
+def load(name: str) -> dict:
+    return json.loads((FIX / f"{name}_compass_handoff.json").read_text(encoding="utf-8"))
+
+
+def readiness_warning(packet: dict) -> str:
+    _, warnings = validate_packet(packet)
+    hits = [w for w in warnings if "NOT ready" in w]
+    assert len(hits) == 1, warnings
+    return hits[0]
+
+
+# ── W3: plain-language readiness items ────────────────────────────────────────
+def test_belmar_readiness_reads_as_sentences():
+    w = readiness_warning(load("belmar"))
+    assert ("Baseline version saved (Use “Save version” to freeze the baseline the scoreboard "
+            "measures against) — required") in w
+    assert "Direction known for most cells (100% of directions unknown)" in w
+    assert "Direction known for most cells (100% of directions unknown) — required" not in w
+    assert "{" not in w and "'check'" not in w and "level" not in w
+
+
+def test_plain_string_items_read_exactly_as_before():
+    p = load("belmar")
+    p["readiness"]["open"] = ["Two cells unscored", "Baseline not saved"]
+    assert readiness_warning(p) == ("Capability Compass marked this hand-off as NOT ready "
+                                    "(Not ready to hand off): Two cells unscored; Baseline not saved. "
+                                    "You can still import it.")
+
+
+def test_no_open_item_is_silently_dropped():
+    """Caldera has 7 open items; the old warning showed only the first 5."""
+    p = load("caldera")
+    w = readiness_warning(p)
+    for item in p["readiness"]["open"]:
+        assert item["check"] in w
+
+
+@pytest.mark.parametrize("item,expected", [
+    ({"check": "A", "level": "must", "detail": "d"}, "A (d) — required"),
+    ({"check": "A", "level": "should", "detail": "d"}, "A (d)"),
+    ({"check": "A", "level": "must"}, "A — required"),
+    ({"check": "", "detail": "only detail"}, "only detail"),
+    ("plain text", "plain text"),
+])
+def test_readiness_item_matches_org_modeling_wording(item, expected):
+    assert readiness_item(item) == expected
+
+
+async def test_stored_readiness_items_are_plain_too(api_client):
+    r = await api_client.post("/api/v1/compass/apply", json={"packet": load("belmar")})
+    st = (await api_client.get(f"/api/v1/compass/{r.json()['engagement_id']}")).json()
+    assert st["readiness"]["ready"] is False
+    assert any(o.endswith("— required") and o.startswith("Baseline version saved")
+               for o in st["readiness"]["open"])
+    assert not any("{" in o for o in st["readiness"]["open"])
+
+
+# ── The three current samples import cleanly (pilots[].stages are accepted) ───
+@pytest.mark.parametrize("name,key,country,roles", [
+    ("arden", "MERIDIAN", "Arden", 12),
+    ("belmar", "MERIDIANBE", "Belmar", 11),
+    ("caldera", "MERIDIANCA", "Caldera", 11),
+])
+async def test_current_compass_samples_import(api_client, name, key, country, roles):
+    p = load(name)
+    pv = (await api_client.post("/api/v1/compass/preview", json={"packet": p})).json()
+    assert pv["ok"] is True, pv["errors"]
+    assert pv["engagement"]["key"] == key and pv["engagement"]["country"] == country
+    assert len(pv["roles"]) == roles
+    res = (await api_client.post("/api/v1/compass/apply", json={"packet": p})).json()
+    st = (await api_client.get(f"/api/v1/compass/{res['engagement_id']}")).json()
+    assert st["key"] == key and st["country"] == country and len(st["roles"]) == roles
+
+
+# ── W4: the unit in the return file ───────────────────────────────────────────
+async def _return(api_client, packet):
+    res = (await api_client.post("/api/v1/compass/apply", json={"packet": packet})).json()
+    eng = res["engagement_id"]
+    pkt = (await api_client.get(f"/api/v1/compass/{eng}/return.json")).json()
+    txt = (await api_client.get(f"/api/v1/compass/{eng}/return.txt")).text
+    return eng, pkt, txt
+
+
+async def test_belmar_return_names_its_country(api_client):
+    _, pkt, txt = await _return(api_client, load("belmar"))
+    assert pkt["country"] == "Belmar"
+    assert list(pkt) == ["format", "format_version", "generated_at", "source_app", "engagement_key",
+                         "country", "findings"]
+    assert pkt["engagement_key"] == "MERIDIANBE"
+    assert "Unit (country): Belmar" in txt
+
+
+async def test_meridian_return_has_no_country_key(api_client):
+    meridian = json.loads((FIX / "meridian_compass_handoff.json").read_text(encoding="utf-8"))
+    _, pkt, txt = await _return(api_client, meridian)
+    assert "country" not in pkt and "Unit (country)" not in txt
+
+
+async def test_reimport_of_another_unit_is_warned_and_replaces_the_country(api_client):
+    """Arden shares the MERIDIAN key with the whole-group packet: same engagement, new unit."""
+    meridian = json.loads((FIX / "meridian_compass_handoff.json").read_text(encoding="utf-8"))
+    eng, pkt, _ = await _return(api_client, meridian)
+    assert "country" not in pkt
+    pv = (await api_client.post("/api/v1/compass/preview",
+                                json={"packet": load("arden"), "engagement_id": eng})).json()
+    assert any("Arden" in w and "whole" in w.lower() for w in pv["warnings"])
+    await api_client.post("/api/v1/compass/apply", json={"packet": load("arden"), "engagement_id": eng})
+    pkt = (await api_client.get(f"/api/v1/compass/{eng}/return.json")).json()
+    assert pkt["country"] == "Arden"
+
+
+async def test_blank_country_is_treated_as_unknown(api_client):
+    p = load("belmar")
+    p["engagement"]["country"] = "   "
+    _, pkt, _ = await _return(api_client, p)
+    assert "country" not in pkt
+
+
+async def test_return_deliverable_carries_the_country(api_client, tmp_path, monkeypatch):
+    from app.services import deliverable_service
+    monkeypatch.setattr(deliverable_service, "OUTPUT_DIR", tmp_path)
+    res = (await api_client.post("/api/v1/compass/apply", json={"packet": load("belmar")})).json()
+    gen = (await api_client.post("/api/v1/deliverables/generate", params={
+        "engagement_id": res["engagement_id"], "type": "COMPASS_RETURN_JSON"})).json()
+    assert json.loads(Path(gen["file_path"]).read_text(encoding="utf-8"))["country"] == "Belmar"
+
+
+def test_return_header_satisfies_the_compass_reader_contract():
+    """Mirrors the fields Capability Compass's normaliseReturn reads (app/js/compare.js):
+    format == compass-return, version 1.x, at least one finding with a title, country a string."""
+    from app.services import compass_return_service as crs
+    result = {"packet": {"format": crs.FORMAT, "format_version": crs.FORMAT_VERSION,
+                         "generated_at": "x", "source_app": crs.SOURCE_APP,
+                         "engagement_key": "MERIDIANBE", "country": "Belmar",
+                         "findings": [{"ref": "T-001", "kind": "task_disposition", "title": "t",
+                                       "detail": "", "grade": "indicated", "figure": "",
+                                       "relates_to": [], "source_note": ""}]},
+              "meta": {"tasks_included": 1, "tasks_total": 1, "excluded_unreviewed": 0,
+                       "excluded_unscored": 0, "roles_absent": [], "roles_unmatched": []}}
+    data = json.loads(crs.to_json_bytes(result))
+    assert data["format"] == "compass-return" and data["format_version"].startswith("1.")
+    assert isinstance(data["country"], str) and data["findings"][0]["title"]
